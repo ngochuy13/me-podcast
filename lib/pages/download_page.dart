@@ -10,6 +10,7 @@ import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import 'download/download_sections.dart';
 
@@ -133,6 +134,11 @@ class _DownloadPageState extends State<DownloadPage> {
   @override
   Widget build(BuildContext context) {
     final downloads = widget.downloads;
+    // Lề rộng hơn trên màn lớn: 16px hai bên của điện thoại đặt vào cửa sổ
+    // desktop trông như chữ dán sát mép.
+    final gutter = Breakpoints.isWide(context)
+        ? AppSpace.section
+        : AppSpace.loose;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tải xuống'),
@@ -149,22 +155,28 @@ class _DownloadPageState extends State<DownloadPage> {
         child: ListenableBuilder(
           listenable: downloads,
           builder: (context, _) => ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpace.normal,
+              gutter,
+              AppSpace.section,
+            ),
             children: [
               DownloadingSection(service: downloads),
-              if (downloads.active.isNotEmpty) const SizedBox(height: 24),
+              if (downloads.active.isNotEmpty)
+                const SizedBox(height: AppSpace.section),
               DownloadedSection(
                 items: downloads.downloaded,
                 service: downloads,
                 player: widget.player,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.section),
               BackupSection(
                 busy: _backupBusy,
                 onExport: _exportBackup,
                 onImport: _importBackup,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.section),
               CleanupSection(
                 onClearImageCache: _clearImageCache,
                 onDeleteAll: downloads.downloaded.isEmpty ? null : _deleteAll,

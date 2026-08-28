@@ -11,7 +11,6 @@ import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
-import '../widgets/pill_choice.dart';
 import '../widgets/podcast_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/skeleton.dart';
@@ -58,11 +57,28 @@ class _SearchPageState extends State<SearchPage> {
   /// Ô tìm có chữ hay không — chỉ để bật/tắt nút xoá trong ô.
   bool _hasText = false;
 
+  /// Kênh gợi ý cho màn khởi động. Lần đầu mở app lịch sử rỗng, mà một trang
+  /// tìm kiếm trắng trơn thì không gợi được gì để gõ.
+  List<Podcast> _suggestions = const [];
+
   @override
   void initState() {
     super.initState();
     _history = widget.prefs.searchHistory;
     _query.addListener(_onQueryChanged);
+    _loadSuggestions();
+  }
+
+  /// Gợi ý là phần **phụ**: hỏng thì màn khởi động chỉ còn lịch sử, không báo
+  /// lỗi — người dùng vào đây để gõ, không phải để xem gợi ý.
+  Future<void> _loadSuggestions() async {
+    try {
+      final list = await widget.backend.fetchFresh();
+      if (!mounted) return;
+      setState(() => _suggestions = list.items.take(8).toList());
+    } catch (_) {
+      // Bỏ qua.
+    }
   }
 
   @override
@@ -149,6 +165,12 @@ class _SearchPageState extends State<SearchPage> {
     setState(() => _history = const []);
   }
 
+  Future<void> _removeTerm(String term) async {
+    await widget.prefs.removeSearchTerm(term);
+    if (!mounted) return;
+    setState(() => _history = widget.prefs.searchHistory);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Shortcuts(
@@ -198,7 +220,13 @@ class _SearchPageState extends State<SearchPage> {
     if (_term.isEmpty) {
       return _SearchHome(
         history: _history,
+        suggestions: _suggestions,
+        columns: Breakpoints.podcastColumns(_width),
+        backend: widget.backend,
+        player: widget.player,
+        library: widget.library,
         onSelect: _submit,
+        onRemove: _removeTerm,
         onClearHistory: _clearHistory,
       );
     }
@@ -226,7 +254,10 @@ class _SearchPageState extends State<SearchPage> {
     return _grid();
   }
 
-  double get _width => MediaQuery.sizeOf(context).width;
+  /// Bề rộng **nội dung**, không phải bề rộng màn hình: lưới nằm trong
+  /// [ContentWidth] 1200px, đo theo màn 1600px là chia 5 cột vào chỗ chỉ vừa 4.
+  double get _width =>
+      MediaQuery.sizeOf(context).width.clamp(0, 1200).toDouble();
 
   Widget _grid() {
     return CustomScrollView(
@@ -281,47 +312,114 @@ class _ClearSearchIntent extends Intent {
   const _ClearSearchIntent();
 }
 
-/// Trạng thái chưa nhập gì: gợi ý + lịch sử tìm gần đây dạng pill.
+/// Màn khởi động (chưa gõ gì): lịch sử tìm gần đây + gợi ý kênh.
+///
+/// Một mạch cuộn duy nhất bằng sliver — lưới gợi ý tự là một viewport dọc, lồng
+/// nó trong `ListView` là ném thẳng "Vertical viewport was given unbounded
+/// height".
 class _SearchHome extends StatelessWidget {
   final List<String> history;
+  final List<Podcast> suggestions;
+  final int columns;
+  final PodcastBackend backend;
+  final AudioPlayerController player;
+  final LibraryStore? library;
   final ValueChanged<String> onSelect;
+  final ValueChanged<String> onRemove;
   final VoidCallback onClearHistory;
+
   const _SearchHome({
     required this.history,
+    required this.suggestions,
+    required this.columns,
+    required this.backend,
+    required this.player,
+    required this.library,
     required this.onSelect,
+    required this.onRemove,
     required this.onClearHistory,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (history.isEmpty) {
+    if (history.isEmpty && suggestions.isEmpty) {
       return const EmptyView(
         icon: Icons.search_rounded,
         message: 'Nhập từ khoá để tìm kênh',
         hint: 'Tìm theo tên chương trình hoặc tên tác giả.',
       );
     }
-    return ListView(
-      padding: const EdgeInsets.all(AppSpace.loose),
-      children: [
-        SectionHeader(
-          title: 'Gần đây',
-          onSeeAll: onClearHistory,
-          seeAllLabel: 'Xoá',
-        ),
-        Wrap(
-          spacing: AppSpace.normal,
-          runSpacing: AppSpace.normal,
-          children: [
-            for (final t in history)
-              PillChoice(
-                label: t,
-                selected: false,
-                icon: Icons.history_rounded,
-                onTap: () => onSelect(t),
+    return CustomScrollView(
+      slivers: [
+        if (history.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.loose,
+              0,
+              AppSpace.loose,
+              AppSpace.normal,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionHeader(
+                    title: 'Gần đây',
+                    onSeeAll: onClearHistory,
+                    seeAllLabel: 'Xoá hết',
+                  ),
+                  Wrap(
+                    spacing: AppSpace.normal,
+                    runSpacing: AppSpace.normal,
+                    children: [
+                      // InputChip chứ không phải pill: mỗi từ khoá có dấu "x"
+                      // riêng — gõ nhầm một lần không phải dọn sạch lịch sử.
+                      for (final t in history)
+                        InputChip(
+                          label: Text(t),
+                          avatar: const Icon(Icons.history_rounded, size: 16),
+                          onPressed: () => onSelect(t),
+                          onDeleted: () => onRemove(t),
+                          deleteIconColor: context.palette.textFaint,
+                          tooltip: 'Tìm lại "$t"',
+                        ),
+                    ],
+                  ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
+        if (suggestions.isNotEmpty) ...[
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpace.tight),
+              child: SectionHeader(title: 'Gợi ý cho bạn'),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.loose,
+              0,
+              AppSpace.loose,
+              AppSpace.section,
+            ),
+            sliver: SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: AppSpace.loose,
+                crossAxisSpacing: AppSpace.loose,
+                childAspectRatio: 0.78,
+              ),
+              itemCount: suggestions.length,
+              itemBuilder: (context, i) => PodcastCard(
+                podcast: suggestions[i],
+                backend: backend,
+                player: player,
+                library: library,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

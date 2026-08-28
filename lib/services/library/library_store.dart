@@ -80,6 +80,48 @@ class LibraryStore extends ChangeNotifier {
     return List.unmodifiable(list);
   }
 
+  /// Tổng thời lượng đã nghe — cộng **cả tập đã nghe xong**.
+  ///
+  /// Không cộng trên [continueListening] được: nó lọc mất tập đã xong, nên con
+  /// số sẽ **tụt xuống** đúng lúc người dùng nghe hết một tập — nghe hết mà
+  /// thống kê giảm thì thà đừng hiện.
+  Duration get totalListened {
+    var total = Duration.zero;
+    for (final e in _history) {
+      // Tập đã xong thì vị trí dừng có thể là 0 (đã tua về đầu): tính theo
+      // thời lượng tập mới đúng.
+      total += e.finished && e.duration > e.position ? e.duration : e.position;
+    }
+    return total;
+  }
+
+  /// Số tập đã nghe hết — phần "thành tích" của trang Tài khoản.
+  int get finishedCount => _history.where((e) => e.finished).length;
+
+  /// Tiến độ **mọi tập đã đụng tới** của một kênh, khoá theo `episodeId`.
+  ///
+  /// Trang chi tiết cần cả tập đã nghe xong (để gạch đi) lẫn tập đang dở, nên
+  /// không dùng được [continueListening] — nó lọc mất phần đã xong. Trả về map
+  /// để danh sách 500 tập chỉ quét lịch sử **một lần** thay vì mỗi dòng một lần.
+  Map<String, ListenEntry> progressOf(String podcastId) {
+    if (podcastId.isEmpty) return const {};
+    final out = <String, ListenEntry>{};
+    for (final e in _history) {
+      if (e.podcastId == podcastId) out[e.episodeId] = e;
+    }
+    return out;
+  }
+
+  /// Tập nghe dở gần nhất của một kênh — để nút chính hoá thành "Nghe tiếp".
+  ListenEntry? lastUnfinishedOf(String podcastId) {
+    ListenEntry? best;
+    for (final e in _history) {
+      if (e.podcastId != podcastId || e.finished) continue;
+      if (best == null || e.updatedAt.isAfter(best.updatedAt)) best = e;
+    }
+    return best;
+  }
+
   /// Cập nhật tiến độ một tập đang nghe (upsert theo keyId).
   Future<void> updateListenProgress({
     required String podcastId,

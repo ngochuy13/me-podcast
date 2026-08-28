@@ -59,6 +59,16 @@ class Prefs {
     );
   }
 
+  /// Xoá đúng một từ khoá — gõ nhầm một lần thì không phải dọn sạch cả lịch sử.
+  Future<void> removeSearchTerm(String term) async {
+    final items = searchHistory;
+    if (!items.contains(term)) return;
+    await _sp.setStringList(
+      _kSearchHistory,
+      items.where((t) => t != term).toList(),
+    );
+  }
+
   Future<void> clearSearchHistory() => _sp.remove(_kSearchHistory);
 
   // ----- Phát lại -----

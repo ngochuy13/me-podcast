@@ -5,6 +5,7 @@ import '../theme/tokens.dart';
 import '../utils/format.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/status_views.dart';
 import 'account/profile_header.dart';
 import 'account/stat_row.dart';
 
@@ -13,7 +14,12 @@ import 'account/stat_row.dart';
 /// hero card + các dòng thông số trong GlassCard.
 class AccountPage extends StatelessWidget {
   final LibraryStore library;
-  const AccountPage({super.key, required this.library});
+
+  /// Đưa người dùng sang tab Tìm kiếm khi thư viện còn rỗng — màn "chưa có gì"
+  /// mà không có lối đi tiếp thì là ngõ cụt.
+  final VoidCallback? onExplore;
+
+  const AccountPage({super.key, required this.library, this.onExplore});
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +29,8 @@ class AccountPage extends StatelessWidget {
         maxWidth: 520,
         child: ListenableBuilder(
           listenable: library,
-          builder: (context, _) => _Profile(library: library),
+          builder: (context, _) =>
+              _Profile(library: library, onExplore: onExplore),
         ),
       ),
     );
@@ -32,17 +39,20 @@ class AccountPage extends StatelessWidget {
 
 class _Profile extends StatelessWidget {
   final LibraryStore library;
-  const _Profile({required this.library});
+  final VoidCallback? onExplore;
+  const _Profile({required this.library, this.onExplore});
 
   @override
   Widget build(BuildContext context) {
     final continueList = library.continueListening;
     final savedChannels = library.savedChannelIds.length;
     final savedEpisodes = library.savedEpisodes.length;
-    final totalListened = continueList.fold<Duration>(
-      Duration.zero,
-      (sum, e) => sum + e.position,
-    );
+    final finished = library.finishedCount;
+    final empty =
+        continueList.isEmpty &&
+        savedChannels == 0 &&
+        savedEpisodes == 0 &&
+        finished == 0;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -54,44 +64,71 @@ class _Profile extends StatelessWidget {
       children: [
         const ProfileHeader(),
         const SizedBox(height: AppSpace.loose),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              StatRow(
-                icon: Icons.headphones_outlined,
-                label: 'Đang nghe dở',
-                value: '${continueList.length}',
-              ),
-              StatRow(
-                icon: Icons.bookmark_outline,
-                label: 'Kênh đã lưu',
-                value: '$savedChannels',
-              ),
-              StatRow(
-                icon: Icons.bookmark_added_outlined,
-                label: 'Tập đã lưu',
-                value: '$savedEpisodes',
-              ),
-              StatRow(
-                icon: Icons.timelapse_rounded,
-                label: 'Đã nghe',
-                value: formatDuration(totalListened),
-                last: true,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpace.section),
-        if (continueList.isNotEmpty)
-          OutlinedButton.icon(
-            onPressed: () => _confirmClearHistory(context),
-            icon: const Icon(
-              Icons.delete_sweep_outlined,
-              size: AppControl.iconSize,
+        // Thư viện rỗng: bảng bốn số 0 không nói lên điều gì, chỉ làm màn hình
+        // trông như hỏng. Đưa thẳng một lối đi tiếp thay vì bảng trống.
+        if (empty)
+          EmptyView(
+            icon: Icons.podcasts_outlined,
+            message: 'Chưa có gì trong thư viện',
+            hint: 'Nghe hoặc lưu một kênh, thống kê sẽ hiện ở đây.',
+            action: FilledButton.tonalIcon(
+              onPressed: onExplore,
+              icon: const Icon(Icons.search, size: AppControl.iconSize),
+              label: const Text('Tìm kênh để nghe'),
             ),
-            label: const Text('Xoá lịch sử đang nghe'),
+          )
+        else ...[
+          Semantics(
+            container: true,
+            label:
+                'Thống kê thư viện: đang nghe dở ${continueList.length}, '
+                'kênh đã lưu $savedChannels, tập đã lưu $savedEpisodes, '
+                'đã nghe xong $finished tập, tổng ${formatDuration(library.totalListened)}',
+            child: GlassCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  StatRow(
+                    icon: Icons.headphones_outlined,
+                    label: 'Đang nghe dở',
+                    value: '${continueList.length}',
+                  ),
+                  StatRow(
+                    icon: Icons.bookmark_outline,
+                    label: 'Kênh đã lưu',
+                    value: '$savedChannels',
+                  ),
+                  StatRow(
+                    icon: Icons.bookmark_added_outlined,
+                    label: 'Tập đã lưu',
+                    value: '$savedEpisodes',
+                  ),
+                  StatRow(
+                    icon: Icons.check_circle_outline,
+                    label: 'Đã nghe xong',
+                    value: '$finished tập',
+                  ),
+                  StatRow(
+                    icon: Icons.timelapse_rounded,
+                    label: 'Tổng thời gian nghe',
+                    value: formatDuration(library.totalListened),
+                    last: true,
+                  ),
+                ],
+              ),
+            ),
           ),
+          const SizedBox(height: AppSpace.section),
+          if (continueList.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _confirmClearHistory(context),
+              icon: const Icon(
+                Icons.delete_sweep_outlined,
+                size: AppControl.iconSize,
+              ),
+              label: const Text('Xoá lịch sử đang nghe'),
+            ),
+        ],
       ],
     );
   }

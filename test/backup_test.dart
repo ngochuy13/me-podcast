@@ -5,7 +5,6 @@ import 'package:me_podcast/services/backup.dart';
 import 'package:me_podcast/services/prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -34,10 +33,9 @@ void main() {
 
     // Nhập vào một Prefs mới (mô phỏng máy khác).
     final p2 = await fakeDevice();
-    final report = BackupService(p2).import(
-      decoded.cast<String, dynamic>(),
-      restoreSettings: true,
-    );
+    final report = BackupService(
+      p2,
+    ).import(decoded.cast<String, dynamic>(), restoreSettings: true);
     expect(p2.savedChannelIds, containsAll(['c1', 'c2']));
     expect(p2.playbackSpeed, 1.5);
     expect(p2.searchHistory, contains('tin tức'));

@@ -248,7 +248,11 @@ class _RootShellState extends State<RootShell> {
       current: SourceRegistry.byId(widget.prefs.sourceId),
       onSwitch: widget.onSwitchSource,
     ),
-    3 => AccountPage(library: widget.library),
+    3 => AccountPage(
+      library: widget.library,
+      // Chưa có gì trong thư viện thì nút thoát ngõ cụt phải đưa về tab Mới.
+      onExplore: () => _select(0),
+    ),
     _ => DownloadPage(
       library: widget.library,
       player: widget.player,

@@ -22,10 +22,7 @@ void main() {
       expect(first.isPlayable, isTrue);
       // Thứ tự tập tăng dần.
       expect(result.episodes.first.index, 1);
-      expect(
-        result.episodes.last.index,
-        result.episodes.length,
-      );
+      expect(result.episodes.last.index, result.episodes.length);
     });
 
     test('each demo channel is playable (has audio url + duration)', () {
@@ -40,8 +37,10 @@ void main() {
     });
 
     test('returns null on non-RSS garbage', () {
-      expect(RssParser.parse('not xml at all', RssFeedCatalog.channels.first),
-          isNull);
+      expect(
+        RssParser.parse('not xml at all', RssFeedCatalog.channels.first),
+        isNull,
+      );
     });
 
     test('parses itunes:duration variants', () {
@@ -68,7 +67,10 @@ void main() {
           </channel>
         </rss>''';
       final r = RssParser.parse(feed, RssFeedCatalog.channels.first)!;
-      expect(r.episodes[0].duration, const Duration(hours: 1, minutes: 2, seconds: 3));
+      expect(
+        r.episodes[0].duration,
+        const Duration(hours: 1, minutes: 2, seconds: 3),
+      );
       expect(r.episodes[1].duration, const Duration(minutes: 4, seconds: 5));
       expect(r.episodes[2].duration, const Duration(seconds: 90));
     });

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
@@ -74,12 +75,20 @@ class _PlayerPageState extends State<PlayerPage> {
             ],
           ),
           body: SafeArea(
-            child: ContentWidth(
-              maxWidth: 560,
-              child: ListenableBuilder(
-                listenable: p,
-                builder: (context, _) => _body(),
-              ),
+            child: LayoutBuilder(
+              builder: (context, c) {
+                // Màn rộng (tablet, cửa sổ desktop) đủ chỗ xếp bìa cạnh phần
+                // điều khiển. Ép một cột 560px ở đó là bìa phình to giữa màn
+                // còn hai bên trống hơ.
+                final side = c.maxWidth >= Breakpoints.medium;
+                return ContentWidth(
+                  maxWidth: side ? 980 : 560,
+                  child: ListenableBuilder(
+                    listenable: p,
+                    builder: (context, _) => _body(side),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -87,7 +96,7 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _body() {
+  Widget _body(bool sideBySide) {
     final episode = p.episode;
     if (episode == null) {
       return const EmptyView(
@@ -96,15 +105,39 @@ class _PlayerPageState extends State<PlayerPage> {
         hint: 'Chọn một tập từ trang kênh để bắt đầu nghe.',
       );
     }
+    if (sideBySide) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpace.section),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 320,
+              child: _BigArtwork(url: p.podcast?.artwork.url),
+            ),
+            const SizedBox(width: AppSpace.section),
+            Expanded(child: _column(episode, showArtwork: false)),
+          ],
+        ),
+      );
+    }
+    return _column(episode, showArtwork: true);
+  }
+
+  /// Cột nội dung (tiêu đề → seek → nút → mô tả → hàng đợi). Dùng chung cho
+  /// cả bố cục một cột lẫn cột phải của bố cục hai cột.
+  Widget _column(Episode episode, {required bool showArtwork}) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.section,
-        vertical: AppSpace.loose,
+      padding: EdgeInsets.symmetric(
+        horizontal: showArtwork ? AppSpace.section : 0,
+        vertical: showArtwork ? AppSpace.loose : 0,
       ),
       children: [
-        _BigArtwork(url: p.podcast?.artwork.url),
-        const SizedBox(height: AppSpace.section),
+        if (showArtwork) ...[
+          _BigArtwork(url: p.podcast?.artwork.url),
+          const SizedBox(height: AppSpace.section),
+        ],
         Text(
           episode.name,
           textAlign: TextAlign.center,
@@ -483,6 +516,10 @@ class _SeekSliderState extends State<_SeekSlider> {
           // Nhãn thời điểm hiện ngay trên thumb khi kéo — biết mình đang nhảy
           // tới đâu trước khi thả.
           label: formatDuration(shown),
+          // Không có dòng này thì trình đọc màn hình đọc ra "543210" (mili
+          // giây) — vô nghĩa với người đang tua bằng tai.
+          semanticFormatterCallback: (v) =>
+              formatDuration(Duration(milliseconds: v.round())),
           divisions: known ? 1000 : null,
           onChanged: known ? (v) => setState(() => _dragMs = v) : null,
           onChangeEnd: known
@@ -523,6 +560,9 @@ class _Controls extends StatelessWidget {
     final hasError = controller.state == PlaybackState.error;
     final canSkip = controller.queue.isNotEmpty;
 
+    // Thứ tự phải khớp hướng thời gian: lùi ở trái, phát ở giữa, tiến ở phải.
+    // Bản trước xếp "tiến 30s" **bên trái** nút phát — ngón cái quen bấm bên
+    // phải để tua tới thì lại bấm trúng nút tập sau.
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -532,13 +572,6 @@ class _Controls extends StatelessWidget {
           iconSize: 36,
           // Icon phải khớp con số thật của back15() — replay_10 nói dối 10 giây.
           icon: const Icon(Icons.replay_rounded),
-        ),
-        const SizedBox(width: AppSpace.normal),
-        IconButton(
-          tooltip: 'Tiến 30 giây',
-          onPressed: isLoading ? null : controller.skipForward,
-          iconSize: 36,
-          icon: const Icon(Icons.forward_30),
         ),
         const SizedBox(width: AppSpace.normal),
         Container(
@@ -578,6 +611,13 @@ class _Controls extends StatelessWidget {
                         : Icons.play_arrow,
                   ),
           ),
+        ),
+        const SizedBox(width: AppSpace.normal),
+        IconButton(
+          tooltip: 'Tiến 30 giây',
+          onPressed: isLoading ? null : controller.skipForward,
+          iconSize: 36,
+          icon: const Icon(Icons.forward_30),
         ),
         const SizedBox(width: AppSpace.normal),
         IconButton(

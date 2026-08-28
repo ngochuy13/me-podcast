@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../services/library/library_models.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
@@ -16,7 +17,7 @@ import '../widgets/status_views.dart';
 import 'player_page.dart';
 
 /// Trang chi tiết kênh podcast: header (bìa, tên, thống kê) + tóm tắt mở rộng
-/// + danh sách tập. Nút "Phát tất cả" chạy cả danh sách làm hàng đợi.
+/// + danh sách tập. Nút chính hoá thành "Nghe tiếp" khi còn tập nghe dở.
 ///
 /// Ba trạng thái tách bạch như bản chuẩn: khung xương khi tải, [ErrorView] kèm
 /// nút thử lại khi lỗi, [EmptyView] khi kênh thật sự chưa có tập — trước đây
@@ -43,6 +44,17 @@ class _DetailPageState extends State<DetailPage> {
   List<Episode> _episodes = const [];
   bool _loading = true;
   Object? _error;
+
+  /// Feed dài mới cần ô tìm + nút đảo thứ tự; dưới ngưỡng này nhìn hết trong
+  /// một màn rồi, thêm điều khiển chỉ tổ chật.
+  static const int _toolsThreshold = 12;
+
+  /// Lọc tập theo số/tên. Feed podcast dài vài trăm tập là chuyện thường.
+  String _query = '';
+
+  /// Feed RSS trả tập mới trước. Người nghe podcast dạng series thì muốn ngược
+  /// lại — nhớ lựa chọn trong phiên, không bắt bấm lại mỗi lần vào kênh.
+  bool _oldestFirst = false;
 
   /// Kênh sau khi vá thêm trường mà trang danh sách không có (mô tả, số tập).
   late Podcast _podcast = widget.podcast;
@@ -85,18 +97,29 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
-  Future<void> _playAll() async {
-    final first = _episodes.firstOrNull;
-    if (first == null) return;
-    await _playOne(first);
+  /// Danh sách sau lọc + sắp xếp — mọi chỗ đếm/hiện đều đọc cái này để con số
+  /// trên tiêu đề luôn khớp với thứ đang thấy.
+  List<Episode> get _visible {
+    final q = _query.trim().toLowerCase();
+    final out = <Episode>[
+      for (final e in _episodes)
+        if (q.isEmpty || '${e.index}' == q || e.name.toLowerCase().contains(q))
+          e,
+    ];
+    return _oldestFirst ? out.reversed.toList() : out;
   }
 
+  /// Phát từ một tập, xếp phần **sau nó trong thứ tự đang hiện** vào hàng đợi.
+  ///
+  /// Lấy theo `_episodes` chứ không theo `_visible`: đang lọc "tập 12" mà bấm
+  /// phát thì hàng đợi phải là tập 13, 14… chứ không phải rỗng.
   Future<void> _playOne(Episode e) async {
-    final idx = _episodes.indexWhere((x) => x.id == e.id);
+    final source = _oldestFirst ? _episodes.reversed.toList() : _episodes;
+    final idx = source.indexWhere((x) => x.id == e.id);
     await widget.player.playEpisode(
       podcast: _podcast,
       episode: e,
-      queue: _episodes.skip(idx + 1).toList(),
+      queue: idx < 0 ? const [] : source.skip(idx + 1).toList(),
     );
     if (!mounted) return;
     Navigator.of(context).push(
@@ -107,25 +130,44 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Tập mà nút chính sẽ phát: tập nghe dở gần nhất, không có thì tập đầu.
+  Episode? _primaryEpisode(ListenEntry? resume) {
+    if (resume != null) {
+      for (final e in _episodes) {
+        if (e.id == resume.episodeId) return e;
+      }
+    }
+    return _episodes.firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = _podcast;
     final library = widget.library;
+    // Thư viện đổi (nghe xong một tập, lưu một tập) là danh sách phải vẽ lại
+    // dấu tiến độ — nghe ở đây thay vì mỗi dòng tự nghe.
+    return ListenableBuilder(
+      listenable: library ?? const AlwaysStoppedAnimation(0),
+      builder: (context, _) => _scaffold(library),
+    );
+  }
+
+  Widget _scaffold(LibraryStore? library) {
+    final p = _podcast;
     return Scaffold(
       appBar: AppBar(
         title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (library != null)
-            ListenableBuilder(
-              listenable: library,
-              builder: (context, _) {
-                final saved = library.isChannelSaved(p.id);
-                return IconButton(
-                  tooltip: saved ? 'Bỏ lưu kênh' : 'Lưu kênh',
-                  icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline),
-                  onPressed: () => library.toggleChannelSaved(p),
-                );
-              },
+            IconButton(
+              tooltip: library.isChannelSaved(p.id)
+                  ? 'Bỏ lưu kênh'
+                  : 'Lưu kênh',
+              icon: Icon(
+                library.isChannelSaved(p.id)
+                    ? Icons.bookmark
+                    : Icons.bookmark_outline,
+              ),
+              onPressed: () => library.toggleChannelSaved(p),
             ),
           IconButton(
             tooltip: 'Làm mới',
@@ -136,75 +178,275 @@ class _DetailPageState extends State<DetailPage> {
       ),
       body: ContentWidth(
         maxWidth: 900,
-        child: RefreshIndicator(onRefresh: _load, child: _body()),
+        child: RefreshIndicator(onRefresh: _load, child: _body(library)),
       ),
     );
   }
 
-  Widget _body() {
+  Widget _body(LibraryStore? library) {
     // Lần đầu chưa có gì: khung xương đúng dáng trang thật, không spinner trống.
     if (_loading && _episodes.isEmpty) return const DetailSkeleton();
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpace.loose),
+    final progress = library?.progressOf(_podcast.id) ?? const {};
+    final resume = library?.lastUnfinishedOf(_podcast.id);
+    final visible = _visible;
+    final showTools = _episodes.length > _toolsThreshold;
+
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        _Header(podcast: _podcast),
-        const SizedBox(height: AppSpace.loose),
-        _playBar(),
-        if (_podcast.description.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.tight),
-          _Synopsis(text: _podcast.description),
-        ],
-        SectionHeader(
-          title: 'Tập phát hành',
-          trailingText: _episodes.isEmpty ? null : '${_episodes.length} tập',
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.loose,
+            AppSpace.loose,
+            AppSpace.loose,
+            0,
+          ),
+          sliver: SliverList.list(
+            children: [
+              _Header(podcast: _podcast),
+              const SizedBox(height: AppSpace.loose),
+              // Lượt làm mới hỏng nhưng danh sách cũ vẫn còn: nói ra ngay trên
+              // đầu trang, đừng để người dùng tưởng feed không có tập mới.
+              if (_error != null && _episodes.isNotEmpty) ...[
+                _StaleBanner(error: _error!, onRetry: _load),
+                const SizedBox(height: AppSpace.normal),
+              ],
+              _playBar(resume),
+              if (_podcast.description.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.tight),
+                _Synopsis(text: _podcast.description),
+              ],
+              SectionHeader(
+                title: 'Tập phát hành',
+                trailingText: _episodesCountLabel(visible.length),
+              ),
+              if (showTools) ...[
+                _EpisodeTools(
+                  query: _query,
+                  onQuery: (v) => setState(() => _query = v),
+                  oldestFirst: _oldestFirst,
+                  onToggleOrder: () =>
+                      setState(() => _oldestFirst = !_oldestFirst),
+                ),
+                const SizedBox(height: AppSpace.normal),
+              ],
+            ],
+          ),
         ),
-        ..._episodeSection(),
-        const SizedBox(height: AppSpace.section),
+        ..._episodeSlivers(visible, progress),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.section)),
       ],
     );
   }
 
+  String? _episodesCountLabel(int shown) {
+    if (_episodes.isEmpty) return null;
+    if (shown == _episodes.length) return '${_episodes.length} tập';
+    return '$shown / ${_episodes.length} tập';
+  }
+
   /// Nút phát chính. Chưa có tập thì **disable** thay vì bấm vào không có gì
   /// xảy ra — nút chết im lặng là lỗi UX của bản trước.
-  Widget _playBar() {
-    final ready = _episodes.isNotEmpty;
-    return SizedBox(
-      height: AppControl.primaryButtonHeight,
-      child: FilledButton.icon(
-        onPressed: ready ? _playAll : null,
-        icon: const Icon(Icons.play_arrow_rounded),
-        label: Text(
-          ready ? 'Phát tất cả (${_episodes.length})' : 'Phát tất cả',
+  Widget _playBar(ListenEntry? resume) {
+    final target = _primaryEpisode(resume);
+    final ready = target != null;
+    final resuming = ready && resume != null && resume.episodeId == target.id;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.tight),
+      child: SizedBox(
+        height: AppControl.primaryButtonHeight,
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: ready ? () => _playOne(target) : null,
+          icon: Icon(
+            resuming ? Icons.play_circle_outline : Icons.play_arrow_rounded,
+          ),
+          label: Text(
+            !ready
+                ? 'Phát tất cả'
+                : resuming
+                ? 'Nghe tiếp: ${_shortName(target.name)}'
+                : 'Phát tất cả (${_episodes.length})',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );
   }
 
-  List<Widget> _episodeSection() {
+  /// Tên tập trên nút phải ngắn — tên tập podcast hay dài cả câu.
+  static String _shortName(String name) =>
+      name.length <= 34 ? name : '${name.substring(0, 33)}…';
+
+  List<Widget> _episodeSlivers(
+    List<Episode> visible,
+    Map<String, ListenEntry> progress,
+  ) {
     if (_error != null && _episodes.isEmpty) {
-      return [ErrorView(message: ErrorView.friendly(_error!), onRetry: _load)];
-    }
-    if (_episodes.isEmpty) {
       return [
-        const EmptyView(
-          icon: Icons.podcasts_outlined,
-          message: 'Kênh này chưa có tập nào.',
-          hint: 'Kéo xuống để tải lại — feed có thể vừa cập nhật.',
-          compact: true,
+        SliverToBoxAdapter(
+          child: ErrorView(
+            message: ErrorView.friendly(_error!),
+            onRetry: _load,
+          ),
         ),
       ];
     }
-    return [
-      for (final e in _episodes)
-        _EpisodeTile(
-          episode: e,
-          podcast: _podcast,
-          library: widget.library,
-          onTap: () => _playOne(e),
+    if (_episodes.isEmpty) {
+      return const [
+        SliverToBoxAdapter(
+          child: EmptyView(
+            icon: Icons.podcasts_outlined,
+            message: 'Kênh này chưa có tập nào.',
+            hint: 'Kéo xuống để tải lại — feed có thể vừa cập nhật.',
+            compact: true,
+          ),
         ),
+      ];
+    }
+    if (visible.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: EmptyView(
+            icon: Icons.search_off_rounded,
+            message: 'Không có tập nào khớp "$_query".',
+            compact: true,
+            action: OutlinedButton(
+              onPressed: () => setState(() => _query = ''),
+              child: const Text('Xoá tìm kiếm'),
+            ),
+          ),
+        ),
+      ];
+    }
+    // Builder chứ không phải `children:` — feed 500 tập mà dựng hết một lượt
+    // là khựng cả giây khi mở kênh.
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.loose),
+        sliver: SliverList.builder(
+          itemCount: visible.length,
+          itemBuilder: (context, i) {
+            final e = visible[i];
+            return _EpisodeTile(
+              episode: e,
+              podcast: _podcast,
+              library: widget.library,
+              entry: progress[e.id],
+              onTap: () => _playOne(e),
+            );
+          },
+        ),
+      ),
     ];
+  }
+}
+
+/// Băng "làm mới hỏng nhưng vẫn còn dữ liệu cũ" — nhẹ hơn [ErrorView] vì trang
+/// vẫn dùng được, chỉ là số liệu có thể cũ.
+class _StaleBanner extends StatelessWidget {
+  final Object error;
+  final VoidCallback onRetry;
+  const _StaleBanner({required this.error, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.normal + 4),
+      decoration: BoxDecoration(
+        color: p.accentWash,
+        borderRadius: BorderRadius.circular(AppCard.radius),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 18, color: p.warn),
+          const SizedBox(width: AppSpace.normal),
+          Expanded(
+            child: Text(
+              ErrorView.friendly(error),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ô tìm tập + nút đảo thứ tự. Chỉ hiện với feed dài.
+class _EpisodeTools extends StatefulWidget {
+  final String query;
+  final ValueChanged<String> onQuery;
+  final bool oldestFirst;
+  final VoidCallback onToggleOrder;
+
+  const _EpisodeTools({
+    required this.query,
+    required this.onQuery,
+    required this.oldestFirst,
+    required this.onToggleOrder,
+  });
+
+  @override
+  State<_EpisodeTools> createState() => _EpisodeToolsState();
+}
+
+class _EpisodeToolsState extends State<_EpisodeTools> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.query,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            onChanged: widget.onQuery,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Tìm trong danh sách tập…',
+              prefixIcon: const Icon(Icons.search, size: 18),
+              suffixIcon: widget.query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Xoá',
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () {
+                        _controller.clear();
+                        widget.onQuery('');
+                      },
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpace.normal),
+        IconButton.filledTonal(
+          onPressed: widget.onToggleOrder,
+          tooltip: widget.oldestFirst
+              ? 'Đang xếp tập cũ nhất trước'
+              : 'Đang xếp tập mới nhất trước',
+          icon: Icon(
+            widget.oldestFirst
+                ? Icons.arrow_upward_rounded
+                : Icons.arrow_downward_rounded,
+            size: 18,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -264,10 +506,13 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
     final p = podcast;
+    // Điện thoại hẹp: bìa 132 ăn hơn một phần ba bề ngang, tên kênh còn lại
+    // ba chữ một dòng. Thu bìa lại cho phần chữ thở.
+    final artSize = MediaQuery.sizeOf(context).width < 400 ? 96.0 : 132.0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Artwork(url: p.artwork.url, size: 132),
+        Artwork(url: p.artwork.url, size: artSize),
         const SizedBox(width: AppSpace.loose),
         Expanded(
           child: Column(
@@ -379,65 +624,125 @@ class _GenreTag extends StatelessWidget {
   }
 }
 
-/// Một dòng tập — bấm phát, nút tải + lưu bên phải.
+/// Một dòng tập — bấm phát, nút tải + lưu bên phải, kèm dấu tiến độ nghe.
 class _EpisodeTile extends StatelessWidget {
   final Episode episode;
   final Podcast podcast;
   final LibraryStore? library;
+
+  /// Bản ghi lịch sử của tập này, `null` = chưa đụng tới.
+  final ListenEntry? entry;
+
   final VoidCallback onTap;
 
   const _EpisodeTile({
     required this.episode,
     required this.podcast,
     required this.library,
+    required this.entry,
     required this.onTap,
   });
 
+  bool get _done => entry?.finished ?? false;
+  double get _progress => entry?.progress ?? 0;
+  bool get _started => _progress > 0 && !_done;
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final p = context.palette;
     final lib = library;
     final meta = [
       if (episode.duration > Duration.zero) formatDuration(episode.duration),
       if (episode.publishedAt != null) formatDate(episode.publishedAt),
+      if (_started) 'còn ${_remainingLabel()}',
     ].where((s) => s.isNotEmpty).join(' · ');
 
-    return ListTile(
-      onTap: onTap,
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: scheme.surfaceContainerHighest,
-        child: Icon(Icons.play_arrow, color: scheme.primary),
-      ),
-      title: Text(episode.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: meta.isEmpty ? null : Text(meta),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DownloadAction(podcast: podcast, episode: episode, compact: true),
-          if (lib != null)
-            ListenableBuilder(
-              listenable: lib,
-              builder: (context, _) {
-                final saved = lib.isEpisodeSaved(episode.id);
-                return IconButton(
-                  tooltip: saved ? 'Bỏ lưu tập' : 'Lưu tập',
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    saved ? Icons.bookmark : Icons.bookmark_outline,
-                    color: saved
-                        ? context.palette.accentOnSurface
-                        : scheme.onSurfaceVariant,
-                  ),
-                  onPressed: () => lib.toggleEpisodeSaved(
-                    podcast: podcast,
-                    episode: episode,
-                  ),
-                );
-              },
-            ),
-        ],
+    return Semantics(
+      button: true,
+      label: _semanticLabel(meta),
+      excludeSemantics: true,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: EdgeInsets.zero,
+        leading: CircleAvatar(
+          backgroundColor: _done
+              ? p.accentWash
+              : scheme.surfaceContainerHighest,
+          child: Icon(
+            _done ? Icons.check_rounded : Icons.play_arrow,
+            color: _done ? p.accentOnSurface : scheme.primary,
+          ),
+        ),
+        title: Text(
+          episode.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          // Tập đã nghe xong lùi về màu phụ: feed vài trăm tập mà dòng nào cũng
+          // đậm như nhau thì không thấy được mình đang ở đâu.
+          style: _done
+              ? theme.textTheme.bodyLarge?.copyWith(color: p.textFaint)
+              : null,
+        ),
+        subtitle: meta.isEmpty && !_started
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (meta.isNotEmpty) Text(meta),
+                  if (_started) ...[
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        value: _progress,
+                        minHeight: 3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DownloadAction(podcast: podcast, episode: episode, compact: true),
+            if (lib != null)
+              IconButton(
+                tooltip: lib.isEpisodeSaved(episode.id)
+                    ? 'Bỏ lưu tập'
+                    : 'Lưu tập',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  lib.isEpisodeSaved(episode.id)
+                      ? Icons.bookmark
+                      : Icons.bookmark_outline,
+                  color: lib.isEpisodeSaved(episode.id)
+                      ? p.accentOnSurface
+                      : scheme.onSurfaceVariant,
+                ),
+                onPressed: () =>
+                    lib.toggleEpisodeSaved(podcast: podcast, episode: episode),
+              ),
+          ],
+        ),
       ),
     );
   }
+
+  String _remainingLabel() {
+    final e = entry;
+    if (e == null) return '';
+    final left = e.duration - e.position;
+    return formatDuration(left.isNegative ? Duration.zero : left);
+  }
+
+  String _semanticLabel(String meta) => [
+    episode.name,
+    if (meta.isNotEmpty) meta,
+    if (_done)
+      'đã nghe xong'
+    else if (_started)
+      'đang nghe ${(_progress * 100).round()} phần trăm',
+  ].join(', ');
 }

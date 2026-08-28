@@ -54,6 +54,11 @@ class _ListeningPageState extends State<ListeningPage> {
 
   bool _loadingChannels = false;
 
+  /// Lọc trong thư viện. Chỉ hiện ô tìm khi đã đủ nhiều mục để cuộn mỏi tay.
+  static const int _searchThreshold = 8;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +72,7 @@ class _ListeningPageState extends State<ListeningPage> {
   void dispose() {
     widget.refreshTrigger.removeListener(_onRefresh);
     widget.library.removeListener(_onLibraryChanged);
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -168,37 +174,156 @@ class _ListeningPageState extends State<ListeningPage> {
 
     if (nothingSaved) return _EmptyLibrary(onExplore: widget.onExplore);
 
+    final showSearch =
+        savedIds.length + savedEpisodes.length >= _searchThreshold;
+    final channels = _filterChannels(savedIds);
+    final episodes = _filterEpisodes(savedEpisodes);
+    final filtering = _query.trim().isNotEmpty;
+    final noMatch = filtering && channels.isEmpty && episodes.isEmpty;
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.loose),
       children: [
-        ContinueListening(
-          library: library,
-          player: widget.player,
-          backend: widget.backend,
-          max: 8,
-        ),
-        if (savedIds.isNotEmpty) ...[
+        // Đang lọc thì giấu "Nghe tiếp": nó không thuộc kết quả tìm, để lại chỉ
+        // làm người dùng tưởng đó là thứ khớp từ khoá.
+        if (!filtering)
+          ContinueListening(
+            library: library,
+            player: widget.player,
+            backend: widget.backend,
+            max: 8,
+          ),
+        if (showSearch) ...[
+          const SizedBox(height: AppSpace.normal),
+          _searchField(),
+        ],
+        if (noMatch)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.section),
+            child: EmptyView(
+              icon: Icons.search_off_rounded,
+              message: 'Không có mục nào khớp "${_query.trim()}"',
+              compact: true,
+              action: OutlinedButton(
+                onPressed: _clearQuery,
+                child: const Text('Xoá tìm kiếm'),
+              ),
+            ),
+          ),
+        if (channels.isNotEmpty) ...[
           SectionHeader(
             title: 'Kênh đã lưu',
-            trailingText: '${savedIds.length}',
+            trailingText: _countLabel(channels.length, savedIds.length),
           ),
-          for (final id in savedIds) _savedChannelRow(id),
+          for (final id in channels) _savedChannelRow(id),
         ],
-        if (savedEpisodes.isNotEmpty) ...[
+        if (episodes.isNotEmpty) ...[
           SectionHeader(
             title: 'Tập đã lưu',
-            trailingText: '${savedEpisodes.length}',
+            trailingText: _countLabel(episodes.length, savedEpisodes.length),
           ),
-          for (final s in savedEpisodes)
+          for (final s in episodes)
             _SavedEpisodeTile(
               saved: s,
               player: widget.player,
               library: library,
+              onRemoved: () => _undoEpisode(s),
             ),
         ],
         const SizedBox(height: AppSpace.section),
       ],
     );
+  }
+
+  String _countLabel(int shown, int total) =>
+      shown == total ? '$total' : '$shown / $total';
+
+  Widget _searchField() => TextField(
+    controller: _searchController,
+    onChanged: (v) => setState(() => _query = v),
+    textInputAction: TextInputAction.search,
+    decoration: InputDecoration(
+      isDense: true,
+      hintText: 'Tìm trong thư viện…',
+      prefixIcon: const Icon(Icons.search, size: 18),
+      suffixIcon: _query.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Xoá',
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: _clearQuery,
+            ),
+    ),
+  );
+
+  void _clearQuery() {
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  /// Kênh chưa nạp xong chưa có tên để so — giữ lại để nó vẫn hiện khung xương
+  /// thay vì nhấp nháy biến mất rồi hiện lại khi tải xong.
+  List<String> _filterChannels(List<String> ids) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return ids;
+    return [
+      for (final id in ids)
+        if (_channels[id] == null ||
+            _channels[id]!.name.toLowerCase().contains(q) ||
+            _channels[id]!.author.toLowerCase().contains(q))
+          id,
+    ];
+  }
+
+  List<SavedEpisode> _filterEpisodes(List<SavedEpisode> items) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return items;
+    return [
+      for (final s in items)
+        if (s.episode.name.toLowerCase().contains(q) ||
+            s.podcastName.toLowerCase().contains(q))
+          s,
+    ];
+  }
+
+  /// Vuốt bỏ lưu xong mời hoàn tác — bỏ lưu là `toggle`, bấm lại là xong.
+  void _undoEpisode(SavedEpisode s) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Đã bỏ lưu "${s.episode.name}".'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => widget.library.toggleEpisodeSaved(
+              podcast: Podcast(
+                id: s.podcastId,
+                name: s.podcastName,
+                slug: s.podcastId,
+                author: '',
+                description: '',
+                episodeCount: 0,
+                artwork: PodcastArtwork(url: s.artworkUrl),
+              ),
+              episode: s.episode,
+            ),
+          ),
+        ),
+      );
+  }
+
+  void _undoChannel(Podcast p) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Đã bỏ lưu "${p.name}".'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => widget.library.toggleChannelSaved(p),
+          ),
+        ),
+      );
   }
 
   Widget _savedChannelRow(String id) {
@@ -209,6 +334,7 @@ class _ListeningPageState extends State<ListeningPage> {
         backend: widget.backend,
         player: widget.player,
         library: widget.library,
+        onRemoved: () => _undoChannel(p),
       );
     }
     if (_failed.contains(id)) {
@@ -236,47 +362,96 @@ class _ListeningPageState extends State<ListeningPage> {
   }
 }
 
-/// Kênh đã lưu — bấm mở chi tiết, nút gỡ bỏ lưu.
+/// Nền hiện ra khi vuốt một dòng — có **cả icon và chữ**, vì một thùng rác đơn
+/// độc không nói được là xoá khỏi thư viện hay xoá khỏi máy.
+Widget _dismissBackground(BuildContext context, {required bool fromLeft}) {
+  final scheme = Theme.of(context).colorScheme;
+  return Container(
+    alignment: fromLeft ? Alignment.centerLeft : Alignment.centerRight,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.loose),
+    decoration: BoxDecoration(
+      color: scheme.errorContainer,
+      borderRadius: BorderRadius.circular(AppCard.insetRadius),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.bookmark_remove_outlined, color: scheme.onErrorContainer),
+        const SizedBox(width: AppSpace.normal),
+        Text(
+          'Bỏ lưu',
+          style: TextStyle(
+            color: scheme.onErrorContainer,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Kênh đã lưu — bấm mở chi tiết, vuốt hoặc bấm dấu trang để bỏ lưu.
 class _SavedChannelTile extends StatelessWidget {
   final Podcast podcast;
   final PodcastBackend backend;
   final AudioPlayerController player;
   final LibraryStore library;
+
+  /// Gọi sau khi đã bỏ lưu — nơi gọi dựng SnackBar "Hoàn tác".
+  final VoidCallback onRemoved;
+
   const _SavedChannelTile({
     required this.podcast,
     required this.backend,
     required this.player,
     required this.library,
+    required this.onRemoved,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = podcast;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Artwork(url: p.artwork.url, size: 48),
-      title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [
-          if (p.episodeCount > 0) '${p.episodeCount} tập',
-          if (p.author.isNotEmpty) p.author,
-        ].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: IconButton(
-        icon: const Icon(Icons.bookmark),
-        color: context.palette.accentOnSurface,
-        tooltip: 'Bỏ lưu kênh',
-        onPressed: () => library.toggleChannelSaved(p),
-      ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => DetailPage(
-            podcast: p,
-            backend: backend,
-            player: player,
-            library: library,
+    final meta = [
+      if (p.episodeCount > 0) '${p.episodeCount} tập',
+      if (p.author.isNotEmpty) p.author,
+    ].join(' · ');
+    return Dismissible(
+      key: ValueKey('channel:${p.id}'),
+      background: _dismissBackground(context, fromLeft: true),
+      secondaryBackground: _dismissBackground(context, fromLeft: false),
+      onDismissed: (_) {
+        library.toggleChannelSaved(p);
+        onRemoved();
+      },
+      child: Semantics(
+        button: true,
+        label: ['Kênh ${p.name}', if (meta.isNotEmpty) meta].join(', '),
+        excludeSemantics: true,
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Artwork(url: p.artwork.url, size: 48),
+          title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: meta.isEmpty
+              ? null
+              : Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: IconButton(
+            icon: const Icon(Icons.bookmark),
+            color: context.palette.accentOnSurface,
+            tooltip: 'Bỏ lưu kênh',
+            onPressed: () {
+              library.toggleChannelSaved(p);
+              onRemoved();
+            },
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => DetailPage(
+                podcast: p,
+                backend: backend,
+                player: player,
+                library: library,
+              ),
+            ),
           ),
         ),
       ),
@@ -330,15 +505,18 @@ class _FailedChannelTile extends StatelessWidget {
   }
 }
 
-/// Tập đã lưu — bấm phát, nút gỡ bỏ lưu.
+/// Tập đã lưu — bấm phát, vuốt hoặc bấm dấu trang để bỏ lưu.
 class _SavedEpisodeTile extends StatelessWidget {
   final SavedEpisode saved;
   final AudioPlayerController player;
   final LibraryStore library;
+  final VoidCallback onRemoved;
+
   const _SavedEpisodeTile({
     required this.saved,
     required this.player,
     required this.library,
+    required this.onRemoved,
   });
 
   /// Kênh "mỏng" dựng lại từ bản ghi đã lưu — đủ cho màn phát và nút bỏ lưu.
@@ -355,25 +533,38 @@ class _SavedEpisodeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = saved.episode;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Artwork(url: saved.artworkUrl, size: 48),
-      title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        e.duration > Duration.zero
-            ? '${saved.podcastName} · ${formatDuration(e.duration)}'
-            : saved.podcastName,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+    final meta = e.duration > Duration.zero
+        ? '${saved.podcastName} · ${formatDuration(e.duration)}'
+        : saved.podcastName;
+    return Dismissible(
+      key: ValueKey('episode:${saved.podcastId}:${e.id}'),
+      background: _dismissBackground(context, fromLeft: true),
+      secondaryBackground: _dismissBackground(context, fromLeft: false),
+      onDismissed: (_) {
+        library.toggleEpisodeSaved(podcast: _podcast, episode: e);
+        onRemoved();
+      },
+      child: Semantics(
+        button: true,
+        label: '${e.name}, $meta',
+        excludeSemantics: true,
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Artwork(url: saved.artworkUrl, size: 48),
+          title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: IconButton(
+            icon: const Icon(Icons.bookmark),
+            color: context.palette.accentOnSurface,
+            tooltip: 'Bỏ lưu tập',
+            onPressed: () {
+              library.toggleEpisodeSaved(podcast: _podcast, episode: e);
+              onRemoved();
+            },
+          ),
+          onTap: () => _play(context),
+        ),
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.bookmark),
-        color: context.palette.accentOnSurface,
-        tooltip: 'Bỏ lưu tập',
-        onPressed: () =>
-            library.toggleEpisodeSaved(podcast: _podcast, episode: e),
-      ),
-      onTap: () => _play(context),
     );
   }
 
