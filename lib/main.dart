@@ -1,10 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'pages/account_page.dart';
+import 'pages/download_page.dart';
 import 'pages/home_page.dart';
 import 'pages/listening_page.dart';
 import 'pages/player_page.dart';
 import 'pages/source_page.dart';
+import 'services/download/download_service.dart';
 import 'services/library/library_store.dart';
 import 'services/player/audio_player_controller.dart';
 import 'services/podcast/podcast_source.dart';
@@ -46,6 +49,7 @@ class _MePodcastAppState extends State<MePodcastApp> {
   Prefs? _prefs;
   AudioPlayerController? _player;
   LibraryStore? _library;
+  DownloadService? _downloads;
   int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển nguồn
 
   /// Sống ngoài RootShell (vốn bị dựng lại khi đổi nguồn) nên snackbar báo nguồn
@@ -63,10 +67,18 @@ class _MePodcastAppState extends State<MePodcastApp> {
     final prefs = await Prefs.load();
     if (!mounted) return;
     final library = LibraryStore.instance(prefs);
+    final downloads = DownloadService.instance(prefs);
+    await downloads.load();
+    if (!mounted) return;
     setState(() {
       _prefs = prefs;
       _library = library;
-      _player = AudioPlayerController.instance(prefs, library: library);
+      _downloads = downloads;
+      _player = AudioPlayerController.instance(
+        prefs,
+        library: library,
+        downloads: downloads,
+      );
     });
   }
 
@@ -92,6 +104,7 @@ class _MePodcastAppState extends State<MePodcastApp> {
   void dispose() {
     _player?.dispose();
     _library?.dispose();
+    _downloads?.dispose();
     super.dispose();
   }
 
@@ -100,7 +113,11 @@ class _MePodcastAppState extends State<MePodcastApp> {
     final prefs = _prefs;
     final player = _player;
     final library = _library;
-    final home = (prefs == null || player == null || library == null)
+    final downloads = _downloads;
+    final home = (prefs == null ||
+            player == null ||
+            library == null ||
+            downloads == null)
         ? const _PrefSplash()
         : RootShell(
             // Đổi key để dựng lại toàn bộ shell (giống bản chữ khi đổi nguồn).
@@ -108,6 +125,7 @@ class _MePodcastAppState extends State<MePodcastApp> {
             prefs: prefs,
             player: player,
             library: library,
+            downloads: downloads,
             onSwitchSource: _switchSource,
           );
     return MaterialApp(
@@ -159,12 +177,14 @@ class RootShell extends StatefulWidget {
   final Prefs prefs;
   final AudioPlayerController player;
   final LibraryStore library;
+  final DownloadService downloads;
   final ValueChanged<PodcastSource> onSwitchSource;
   const RootShell({
     super.key,
     required this.prefs,
     required this.player,
     required this.library,
+    required this.downloads,
     required this.onSwitchSource,
   });
 
@@ -190,6 +210,16 @@ class _RootShellState extends State<RootShell> {
       label: 'Đang nghe',
     ),
     (icon: Icons.storage_outlined, active: Icons.storage, label: 'Nguồn'),
+    (
+      icon: Icons.person_outline,
+      active: Icons.person,
+      label: 'Tài khoản',
+    ),
+    (
+      icon: Icons.download_outlined,
+      active: Icons.download,
+      label: 'Tải xuống',
+    ),
   ];
 
   void _select(int i) {
@@ -216,10 +246,18 @@ class _RootShellState extends State<RootShell> {
             library: widget.library,
             refreshTrigger: _listeningRefresh,
           ),
-        _ => SourcePage(
+        2 => SourcePage(
             prefs: widget.prefs,
             current: SourceRegistry.byId(widget.prefs.sourceId),
             onSwitch: widget.onSwitchSource,
+          ),
+        3 => AccountPage(library: widget.library),
+        _ => DownloadPage(
+            library: widget.library,
+            player: widget.player,
+            downloads: widget.downloads,
+            prefs: widget.prefs,
+            backend: backend,
           ),
       };
 

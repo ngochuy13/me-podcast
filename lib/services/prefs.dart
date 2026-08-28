@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'library/downloaded_episode.dart';
 import 'library/library_models.dart';
 import 'podcast/podcast_source.dart';
 import 'podcast/source_registry.dart';
@@ -21,6 +22,7 @@ class Prefs {
   static const _kSavedChannels = 'saved_channels'; // [podcastId]
   static const _kSavedEpisodes = 'saved_episodes'; // [SavedEpisode]
   static const _kListenHistory = 'listen_history'; // [ListenEntry]
+  static const _kDownloadedEpisodes = 'downloaded_episodes'; // [DownloadedEpisode]
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -113,6 +115,25 @@ class Prefs {
 
   Future<void> setListenHistory(List<ListenEntry> list) => _sp.setString(
         _kListenHistory,
+        jsonEncode(list.map((e) => e.toJson()).toList()),
+      );
+
+  // ----- Tập đã tải (offline) -----
+
+  List<DownloadedEpisode> get downloadedEpisodes {
+    final raw = _sp.getString(_kDownloadedEpisodes);
+    if (raw == null) return [];
+    try {
+      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      return list.map(DownloadedEpisode.fromJson).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> setDownloadedEpisodes(List<DownloadedEpisode> list) =>
+      _sp.setString(
+        _kDownloadedEpisodes,
         jsonEncode(list.map((e) => e.toJson()).toList()),
       );
 }

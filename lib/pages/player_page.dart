@@ -5,6 +5,7 @@ import '../models/podcast.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../utils/format.dart';
+import '../widgets/download_action.dart';
 
 /// Màn hình player toàn màn hình: bìa lớn, thanh seek, play/pause, chuyển tập,
 /// chỉnh tốc độ, mô tả tập và danh sách hàng đợi. Mở từ mini-player hoặc sau
@@ -27,6 +28,15 @@ class _PlayerPageState extends State<PlayerPage> {
       appBar: AppBar(
         title: Text(p.podcast?.name ?? 'Đang phát'),
         actions: [
+          ListenableBuilder(
+            listenable: p,
+            builder: (context, _) {
+              final pod = p.podcast;
+              final ep = p.episode;
+              if (pod == null || ep == null) return const SizedBox.shrink();
+              return DownloadAction(podcast: pod, episode: ep, compact: true);
+            },
+          ),
           if (widget.library != null) _FavoriteAction(player: p, library: widget.library!),
         ],
       ),

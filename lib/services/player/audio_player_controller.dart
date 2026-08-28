@@ -10,6 +10,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../models/podcast.dart';
 import '../../models/episode.dart';
+import '../download/download_service.dart';
 import '../library/library_store.dart';
 import '../prefs.dart';
 
@@ -21,22 +22,28 @@ enum PlaybackState { idle, loading, playing, paused, error }
 ///
 /// Quan sát bằng [addListener] (ChangeNotifier).
 class AudioPlayerController extends ChangeNotifier {
-  AudioPlayerController(this._prefs, {LibraryStore? library})
-      : _library = library {
+  AudioPlayerController(this._prefs, {LibraryStore? library, DownloadService? downloads})
+      : _library = library,
+        _downloads = downloads {
     _init();
   }
 
   factory AudioPlayerController.instance(
     Prefs prefs, {
     LibraryStore? library,
+    DownloadService? downloads,
   }) =>
-      AudioPlayerController(prefs, library: library);
+      AudioPlayerController(prefs, library: library, downloads: downloads);
 
   final Prefs _prefs;
 
   /// Tham chiếu thư viện (nếu có) — dùng để ghi tiến độ "đang nghe". Nếu
   /// không truyền, player vẫn chạy bình thường nhưng không lưu lịch sử.
   final LibraryStore? _library;
+
+  /// Dịch vụ tải offline — nếu có, khi tập đã tải sẽ phát file cục bộ
+  /// thay vì stream từ mạng (nghe được cả khi offline).
+  final DownloadService? _downloads;
 
   final AudioPlayer _player = AudioPlayer();
 
@@ -165,10 +172,13 @@ class AudioPlayerController extends ChangeNotifier {
     _queue = queue;
     notifyListeners();
 
+    // Ưu tiên tập đã tải về máy: phát file cục bộ (nghe offline, không cần mạng).
+    final src = _downloads?.localPathFor(episode.id) ?? episode.audioUrl;
+
     // Đang nạp sẵn đúng tập này (và không nhảy vị trí) -> chỉ cần play, không
     // reload. Tránh giật tiếng khi người dùng chạm lại tập đang phát.
     if (_loadedEpisodeId == episode.id &&
-        _loadedUrl == episode.audioUrl &&
+        _loadedUrl == src &&
         (startAt == null || startAt <= Duration.zero)) {
       await _player.play();
       return;
@@ -177,9 +187,9 @@ class AudioPlayerController extends ChangeNotifier {
     _state = PlaybackState.loading;
     notifyListeners();
     try {
-      await _player.setUrl(episode.audioUrl);
+      await _player.setUrl(src);
       if (!_isCurrentRequest(seq)) return;
-      _loadedUrl = episode.audioUrl;
+      _loadedUrl = src;
       _loadedEpisodeId = episode.id;
       await _player.setSpeed(_speed);
       if (startAt != null && startAt > Duration.zero) {

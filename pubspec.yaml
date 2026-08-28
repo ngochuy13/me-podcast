@@ -21,6 +21,8 @@ dependencies:
 
   # Phát audio — chạy được web/desktop/mobile, phù hợp podcast.
   just_audio: ^0.9.40
+  path_provider: ^2.1.6
+  file_picker: ^12.1.1
 
 dev_dependencies:
   flutter_test:

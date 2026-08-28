@@ -7,6 +7,7 @@ import '../services/library/library_store.dart';
 import '../services/podcast_backend.dart';
 import '../services/player/audio_player_controller.dart';
 import '../utils/format.dart';
+import '../widgets/download_action.dart';
 import 'player_page.dart';
 
 /// Trang chi tiết kênh podcast: header (bìa, mô tả) + danh sách tập.
@@ -232,7 +233,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Một dòng tập trong danh sách — bấm phát, nút bookmark lưu/bỏ lưu tập.
+/// Một dòng tập trong danh sách — bấm phát, nút tải + bookmark bên phải.
 class _EpisodeTile extends StatelessWidget {
   final Episode episode;
   final Podcast podcast;
@@ -268,9 +269,12 @@ class _EpisodeTile extends StatelessWidget {
             formatDate(episode.publishedAt),
         ].where((s) => s.isNotEmpty).join(' · '),
       ),
-      trailing: lib == null
-          ? null
-          : ListenableBuilder(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DownloadAction(podcast: podcast, episode: episode, compact: true),
+          if (lib != null)
+            ListenableBuilder(
               listenable: lib,
               builder: (context, _) {
                 final saved = lib.isEpisodeSaved(episode.id);
@@ -286,6 +290,8 @@ class _EpisodeTile extends StatelessWidget {
                 );
               },
             ),
+        ],
+      ),
     );
   }
 }

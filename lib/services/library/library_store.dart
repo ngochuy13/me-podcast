@@ -121,4 +121,13 @@ class LibraryStore extends ChangeNotifier {
     await _prefs.setListenHistory(_history);
     notifyListeners();
   }
+
+  /// Nạp lại toàn bộ dữ liệu từ [Prefs] — dùng sau khi nhập file sao lưu
+  /// (BackupService ghi thẳng vào Prefs nên state trong bộ nhớ bị lệch).
+  Future<void> reloadFromPrefs() async {
+    _savedChannelIds = _prefs.savedChannelIds;
+    _savedEpisodes = _prefs.savedEpisodes;
+    _history = _prefs.listenHistory;
+    notifyListeners();
+  }
 }

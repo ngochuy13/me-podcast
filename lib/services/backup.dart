@@ -1,0 +1,194 @@
+import 'dart:convert';
+
+import 'library/downloaded_episode.dart';
+import 'library/library_models.dart';
+import 'prefs.dart';
+
+/// Lỗi định dạng file sao lưu — báo cụ thể để không nhập nhầm file khác.
+class BackupFormatException implements Exception {
+  final String message;
+  BackupFormatException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// Sao lưu & phục hồi dữ liệu người dùng dưới dạng một file JSON.
+///
+/// Giữ đúng tinh thần bản me-truyen-chu: xuất ra file mang đi máy khác rồi trộn
+/// vào (merge, không đè mất). Không chứa file âm thanh đã tải (quá lớn) hay
+/// thông tin nhạy cảm — chỉ metadata thư viện + cài đặt.
+class BackupService {
+  BackupService(this._prefs);
+  final Prefs _prefs;
+
+  static const _version = 1;
+  static const _format = 'me-podcast';
+
+  /// Tên file mặc định khi xuất, VD: `me-podcast-backup-20260828.json`.
+  static String fileNameFor(DateTime now) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return 'me-podcast-backup-${now.year}${two(now.month)}${two(now.day)}.json';
+  }
+
+  /// Đóng gói toàn bộ dữ liệu người dùng thành chuỗi JSON.
+  String exportJson() {
+    return jsonEncode({
+      'format': _format,
+      'version': _version,
+      'exportedAt': DateTime.now().toIso8601String(),
+      // Cài đặt
+      'source': _prefs.sourceId,
+      'playbackSpeed': _prefs.playbackSpeed,
+      'searchHistory': _prefs.searchHistory,
+      // Thư viện
+      'savedChannels': _prefs.savedChannelIds,
+      'savedEpisodes': _prefs.savedEpisodes.map((e) => e.toJson()).toList(),
+      'listenHistory': _prefs.listenHistory.map((e) => e.toJson()).toList(),
+      // Metadata tải xuống (chỉ đường dẫn lẫn tập — máy khác có thể chưa có file)
+      'downloaded': _prefs.downloadedEpisodes
+          .map(
+            (d) => DownloadedEpisode(
+              podcastId: d.podcastId,
+              podcastName: d.podcastName,
+              artworkUrl: d.artworkUrl,
+              episode: d.episode,
+              filePath: '',
+              sizeBytes: 0,
+            ).toJson(),
+          )
+          .toList(),
+    });
+  }
+
+  /// Giải mã + kiểm định dạng file sao lưu. Ném [BackupFormatException] nếu
+  /// không phải file sao lưu hợp lệ.
+  static Map<String, dynamic> decode(String raw) {
+    final dynamic data;
+    try {
+      data = jsonDecode(raw);
+    } on FormatException {
+      throw BackupFormatException('File không phải văn bản JSON hợp lệ.');
+    }
+    if (data is! Map || data['format'] != _format) {
+      throw BackupFormatException(
+        'Không phải file sao lưu Mê Podcast (sai định dạng).',
+      );
+    }
+    return data.cast<String, dynamic>();
+  }
+
+  /// Trộn dữ liệu từ file [data] vào máy này. Trả tóm tắt những gì đã làm.
+  ///
+  /// Kênh/tập đã lưu + lịch sử nghe: trộn — vẫn giữ thứ có trên máy này, thêm
+  /// cái máy kia chưa có. Cài đặt (nguồn, tốc độ, lịch sử tìm): chỉ áp dụng
+  /// nếu [restoreSettings].
+  ImportReport import(Map<String, dynamic> data, {bool restoreSettings = false}) {
+    var channelsAdded = 0;
+    var savedAdded = 0;
+
+    // Kênh đã lưu — trộn.
+    final incomingChannels =
+        (data['savedChannels'] as List?)?.map((e) => e.toString()) ?? const [];
+    final mergedChannels = <String>[..._prefs.savedChannelIds];
+    for (final id in incomingChannels) {
+      if (!mergedChannels.contains(id)) {
+        mergedChannels.add(id);
+        channelsAdded++;
+      }
+    }
+    _prefs.setSavedChannels(mergedChannels);
+
+    // Tập đã lưu — trộn theo episodeId.
+    final incomingEpisodes = (data['savedEpisodes'] as List?)
+            ?.whereType<Map>()
+            .map((e) => SavedEpisode.fromJson(e.cast<String, dynamic>()))
+            .toList() ??
+        const <SavedEpisode>[];
+    final byEid = <String, SavedEpisode>{
+      for (final e in _prefs.savedEpisodes) e.episode.id: e,
+    };
+    for (final e in incomingEpisodes) {
+      if (!byEid.containsKey(e.episode.id)) {
+        byEid[e.episode.id] = e;
+        savedAdded++;
+      }
+    }
+    _prefs.setSavedEpisodes(byEid.values.toList());
+
+    // Lịch sử nghe — trộn theo keyId, giữ sắp theo lúc cập nhật mới nhất.
+    final incomingHistory = (data['listenHistory'] as List?)
+            ?.whereType<Map>()
+            .map((e) => ListenEntry.fromJson(e.cast<String, dynamic>()))
+            .toList() ??
+        const <ListenEntry>[];
+    final byKey = <String, ListenEntry>{
+      for (final e in _prefs.listenHistory) e.keyId: e,
+    };
+    for (final e in incomingHistory) {
+      final cur = byKey[e.keyId];
+      if (cur == null || e.updatedAt.isAfter(cur.updatedAt)) byKey[e.keyId] = e;
+    }
+    final mergedHistory = byKey.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    _prefs.setListenHistory(mergedHistory);
+
+    // Metadata tải xuống: chỉ trộn bản ghi còn giữ file (filePath không rỗng)
+    // và chưa có trên máy này — máy kia có file thật mới đáng đi theo.
+    final incomingDown = (data['downloaded'] as List?)
+            ?.whereType<Map>()
+            .map((e) => DownloadedEpisode.fromJson(e.cast<String, dynamic>()))
+            .where((d) => d.filePath.isNotEmpty)
+            .toList() ??
+        const <DownloadedEpisode>[];
+    final byFile = <String, DownloadedEpisode>{
+      for (final d in _prefs.downloadedEpisodes) d.filePath: d,
+    };
+    for (final d in incomingDown) {
+      if (!byFile.containsKey(d.filePath)) byFile[d.filePath] = d;
+    }
+    _prefs.setDownloadedEpisodes(byFile.values.toList());
+
+    // Cài đặt — chỉ khi người dùng chọn "lấy cả cài đặt".
+    if (restoreSettings) {
+      _prefs.setSource(data['source']?.toString() ?? _prefs.sourceId);
+      final speed = (data['playbackSpeed'] as num?)?.toDouble();
+      if (speed != null && speed > 0) _prefs.setPlaybackSpeed(speed);
+      // Khôi phục lịch sử tìm: addSearchTerm prepend + dedup nên thêm ngược
+      // để tái dựng đúng thứ tự (từ mới nhất).
+      final history = (data['searchHistory'] as List?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const <String>[];
+      _prefs.clearSearchHistory();
+      for (final t in history.reversed) {
+        _prefs.addSearchTerm(t);
+      }
+    }
+
+    return ImportReport(
+      channelsAdded: channelsAdded,
+      savedAdded: savedAdded,
+      settingsRestored: restoreSettings,
+    );
+  }
+}
+
+/// Tóm tắt kết quả nhập file sao lưu.
+class ImportReport {
+  final int channelsAdded;
+  final int savedAdded;
+  final bool settingsRestored;
+  const ImportReport({
+    required this.channelsAdded,
+    required this.savedAdded,
+    required this.settingsRestored,
+  });
+
+  String get summary {
+    final parts = <String>[
+      'Đã nhập: $channelsAdded kênh, $savedAdded tập đã lưu.',
+    ];
+    if (settingsRestored) parts.add('Đã lấy cài đặt.');
+    return parts.join(' ');
+  }
+}
