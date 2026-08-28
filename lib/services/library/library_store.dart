@@ -1,0 +1,124 @@
+import 'package:flutter/foundation.dart';
+
+import '../../models/episode.dart';
+import '../../models/podcast.dart';
+import '../prefs.dart';
+import 'library_models.dart';
+
+/// Thư viện người dùng: kênh/tập đã lưu + lịch sử "đang nghe".
+///
+/// Là singleton sống xuyên các màn hình (như [AudioPlayerController]) và bền
+/// vững qua [Prefs]. Mọi thao tác ghi đều cập nhật [Prefs] rồi `notifyListeners`
+/// để UI phản ánh tức thì.
+class LibraryStore extends ChangeNotifier {
+  LibraryStore(this._prefs) {
+    _savedChannelIds = _prefs.savedChannelIds;
+    _savedEpisodes = _prefs.savedEpisodes;
+    _history = _prefs.listenHistory;
+  }
+
+  factory LibraryStore.instance(Prefs prefs) => LibraryStore(prefs);
+
+  final Prefs _prefs;
+
+  late List<String> _savedChannelIds;
+  late List<SavedEpisode> _savedEpisodes;
+  late List<ListenEntry> _history;
+
+  // ----- Đã lưu -----
+
+  List<String> get savedChannelIds => List.unmodifiable(_savedChannelIds);
+  List<SavedEpisode> get savedEpisodes => List.unmodifiable(_savedEpisodes);
+
+  bool isChannelSaved(String id) => _savedChannelIds.contains(id);
+
+  Future<void> toggleChannelSaved(Podcast podcast) async {
+    if (_savedChannelIds.contains(podcast.id)) {
+      _savedChannelIds = _savedChannelIds
+          .where((id) => id != podcast.id)
+          .toList();
+    } else {
+      _savedChannelIds = [podcast.id, ..._savedChannelIds];
+    }
+    await _prefs.setSavedChannels(_savedChannelIds);
+    notifyListeners();
+  }
+
+  bool isEpisodeSaved(String episodeId) =>
+      _savedEpisodes.any((e) => e.episode.id == episodeId);
+
+  Future<void> toggleEpisodeSaved({
+    required Podcast podcast,
+    required Episode episode,
+  }) async {
+    final exists = _savedEpisodes.any((e) => e.episode.id == episode.id);
+    if (exists) {
+      _savedEpisodes =
+          _savedEpisodes.where((e) => e.episode.id != episode.id).toList();
+    } else {
+      _savedEpisodes = [
+        SavedEpisode(
+          podcastId: podcast.id,
+          podcastName: podcast.name,
+          artworkUrl: podcast.artwork.url,
+          episode: episode,
+        ),
+        ..._savedEpisodes,
+      ];
+    }
+    await _prefs.setSavedEpisodes(_savedEpisodes);
+    notifyListeners();
+  }
+
+  // ----- Lịch sử đang nghe -----
+
+  /// Các mục chưa phát xong, sắp theo lúc phát gần nhất.
+  List<ListenEntry> get continueListening {
+    final list = _history
+        .where((e) => !e.finished)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(list);
+  }
+
+  /// Cập nhật tiến độ một tập đang nghe (upsert theo keyId).
+  Future<void> updateListenProgress({
+    required String podcastId,
+    required String podcastName,
+    required String? artworkUrl,
+    required Episode episode,
+    required Duration position,
+    required Duration duration,
+  }) async {
+    // Khoá định danh bằng đúng podcast + episode — nếu thiếu id thì không thể
+    // gom chính xác được, bỏ qua (tránh trộn chéo giữa các kênh rỗng id).
+    if (podcastId.isEmpty || episode.id.isEmpty) return;
+    final keyId = '$podcastId:${episode.id}';
+    final finished = duration > Duration.zero &&
+        position >= duration * 0.98;
+    final entry = ListenEntry(
+      keyId: keyId,
+      podcastId: podcastId,
+      podcastName: podcastName,
+      artworkUrl: artworkUrl,
+      episodeId: episode.id,
+      episodeName: episode.name,
+      episodeIndex: episode.index,
+      position: position,
+      duration: duration,
+      updatedAt: DateTime.now(),
+      finished: finished,
+    );
+    final rest = _history.where((e) => e.keyId != keyId).toList();
+    _history = [entry, ...rest].take(100).toList();
+    await _prefs.setListenHistory(_history);
+    notifyListeners();
+  }
+
+  /// Xoá toàn bộ lịch sử đang nghe (hành động rõ ràng của người dùng).
+  Future<void> clearHistory() async {
+    _history = [];
+    await _prefs.setListenHistory(_history);
+    notifyListeners();
+  }
+}

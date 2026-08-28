@@ -1,20 +1,30 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../models/category.dart';
 import '../models/podcast.dart';
+import '../services/library/library_store.dart';
 import '../services/podcast_backend.dart';
 import '../services/player/audio_player_controller.dart';
-import '../widgets/glass_card.dart';
-import 'detail_page.dart';
+import '../services/prefs.dart';
+import '../theme/tokens.dart';
+import '../utils/responsive.dart';
+import '../widgets/continue_listening.dart';
+import '../widgets/podcast_card.dart';
+import 'search_page.dart';
 
-/// Trang chủ — lưới kênh podcast mới cập nhật.
+/// Tab "Mới" — mô phỏng trang chủ me-truyen-chu: app bar có nút tìm kiếm,
+/// bộ lọc thể loại dạng pill, hàng "Nghe tiếp", rồi lưới kênh mới cập nhật.
 class HomePage extends StatefulWidget {
   final PodcastBackend backend;
   final AudioPlayerController player;
+  final LibraryStore library;
+  final Prefs prefs;
   const HomePage({
     super.key,
     required this.backend,
     required this.player,
+    required this.library,
+    required this.prefs,
   });
 
   @override
@@ -23,11 +33,14 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<List<Podcast>> _future;
+  List<Category> _categories = const [];
+  String? _filterId; // category id; null = tất cả
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadCategories();
   }
 
   void _load() {
@@ -35,6 +48,34 @@ class _HomePageState extends State<HomePage> {
         .fetchFresh()
         .then((list) => list.items)
         .catchError((_) => <Podcast>[]);
+  }
+
+  Future<void> _loadCategories() async {
+    final cats = await widget.backend
+        .fetchCategories()
+        .then((l) => l.items)
+        .catchError((_) => <Category>[]);
+    if (!mounted) return;
+    setState(() => _categories = cats);
+  }
+
+  List<Podcast> _applyFilter(List<Podcast> all) {
+    final id = _filterId;
+    if (id == null || id.isEmpty) return all;
+    return all.where((p) => p.genres.any((g) => g.toLowerCase() == id)).toList();
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchPage(
+          backend: widget.backend,
+          player: widget.player,
+          prefs: widget.prefs,
+          library: widget.library,
+        ),
+      ),
+    );
   }
 
   @override
@@ -48,6 +89,19 @@ class _HomePageState extends State<HomePage> {
             const Text('Mê Podcast'),
           ],
         ),
+        actions: [
+          IconButton(
+            onPressed: _openSearch,
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Tìm kênh',
+          ),
+          IconButton(
+            onPressed: () => setState(_load),
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Làm mới',
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: FutureBuilder<List<Podcast>>(
         future: _future,
@@ -55,26 +109,55 @@ class _HomePageState extends State<HomePage> {
           if (snap.connectionState != ConnectionState.done) {
             return const _HomeSkeleton();
           }
-          final podcasts = snap.data ?? const [];
+          final podcasts = _applyFilter(snap.data ?? const []);
           return RefreshIndicator(
             onRefresh: () async {
               setState(_load);
               await _future;
             },
-            child: GridView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 320,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                childAspectRatio: 0.78,
-              ),
-              itemCount: podcasts.length,
-              itemBuilder: (context, i) => _PodcastCard(
-                podcast: podcasts[i],
-                backend: widget.backend,
-                player: widget.player,
+            child: ContentWidth(
+              maxWidth: 1200,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.loose,
+                  vertical: AppSpace.normal,
+                ),
+                children: [
+                  ContinueListening(
+                    library: widget.library,
+                    player: widget.player,
+                    backend: widget.backend,
+                  ),
+                  const SizedBox(height: 4),
+                  if (_categories.length > 1) _genreFilterBar(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Kênh mới cập nhật',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 320,
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
+                      childAspectRatio: 0.78,
+                    ),
+                    itemCount: podcasts.length,
+                    itemBuilder: (context, i) => PodcastCard(
+                      podcast: podcasts[i],
+                      backend: widget.backend,
+                      player: widget.player,
+                      library: widget.library,
+                    ),
+                  ),
+                ],
               ),
             ),
           );
@@ -82,104 +165,53 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  /// Thanh pill chọn thể loại (giống bản chữ) — có thêm "Tất cả".
+  Widget _genreFilterBar() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _PillChoice(
+            label: 'Tất cả',
+            selected: _filterId == null,
+            onTap: () => setState(() => _filterId = null),
+          ),
+          for (final c in _categories.where((c) => c.id.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: _PillChoice(
+                label: c.name,
+                selected: _filterId == c.id,
+                onTap: () => setState(() => _filterId = c.id),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Thẻ kênh podcast: bìa + tên + tác giả + số tập.
-class _PodcastCard extends StatelessWidget {
-  final Podcast podcast;
-  final PodcastBackend backend;
-  final AudioPlayerController player;
-  const _PodcastCard({
-    required this.podcast,
-    required this.backend,
-    required this.player,
+/// Thanh pill lựa chọn (sao chép tinh gọn từ `PillChoice` của bản chữ).
+class _PillChoice extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _PillChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return GlassCard(
-      clip: true,
-      onTap: () => _openDetail(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              color: scheme.surfaceContainerHighest,
-              child: podcast.artwork.url == null
-                  ? const _FallbackArtwork()
-                  : CachedNetworkImage(
-                      imageUrl: podcast.artwork.url!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) =>
-                          const _FallbackArtwork(),
-                    ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  podcast.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  podcast.author,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${podcast.episodeCount} tập',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: scheme.primary,
-                      ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openDetail(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => DetailPage(
-          podcast: podcast,
-          backend: backend,
-          player: player,
-        ),
-      ),
-    );
-  }
-}
-
-class _FallbackArtwork extends StatelessWidget {
-  const _FallbackArtwork();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      color: scheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(Icons.podcasts, size: 56, color: scheme.onSurfaceVariant),
-      ),
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      visualDensity: VisualDensity.compact,
+      backgroundColor: scheme.surfaceContainerLow,
     );
   }
 }

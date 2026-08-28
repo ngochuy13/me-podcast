@@ -1,3 +1,8 @@
+// ignore_for_file: prefer_initializing_formals
+// AudioPlayerController(this._prefs, {LibraryStore? library}) : _library = library
+// — tham số public `library` không thể khai `this._library` (trường private),
+// nên dùng initializer list là đúng; tắt lint cho cả tệp.
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +10,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../models/podcast.dart';
 import '../../models/episode.dart';
+import '../library/library_store.dart';
 import '../prefs.dart';
 
 /// Trạng thái phát đang hiển thị ra UI.
@@ -15,14 +21,23 @@ enum PlaybackState { idle, loading, playing, paused, error }
 ///
 /// Quan sát bằng [addListener] (ChangeNotifier).
 class AudioPlayerController extends ChangeNotifier {
-  AudioPlayerController(this._prefs) {
+  AudioPlayerController(this._prefs, {LibraryStore? library})
+      : _library = library {
     _init();
   }
 
-  factory AudioPlayerController.instance(Prefs prefs) =>
-      AudioPlayerController(prefs);
+  factory AudioPlayerController.instance(
+    Prefs prefs, {
+    LibraryStore? library,
+  }) =>
+      AudioPlayerController(prefs, library: library);
 
   final Prefs _prefs;
+
+  /// Tham chiếu thư viện (nếu có) — dùng để ghi tiến độ "đang nghe". Nếu
+  /// không truyền, player vẫn chạy bình thường nhưng không lưu lịch sử.
+  final LibraryStore? _library;
+
   final AudioPlayer _player = AudioPlayer();
 
   // ----- Trạng thái UI -----
@@ -45,6 +60,10 @@ class AudioPlayerController extends ChangeNotifier {
   /// quả `setUrl` của lệnh cũ tới muộn sẽ bị bỏ qua.
   int _seq = 0;
   bool _disposed = false;
+
+  /// Ghi tiến độ "đang nghe" tối đa ~1 lần/5s trong lúc phát (giảm ghi SSD).
+  int _lastPersistMs = 0;
+  static const _persistIntervalMs = 5000;
 
   // ----- Subs -----
   StreamSubscription<Duration>? _posSub;
@@ -71,6 +90,12 @@ class AudioPlayerController extends ChangeNotifier {
       if (_disposed) return;
       _position = p;
       notifyListeners();
+      // Cập nhật thư viện định kỳ trong lúc phát để "đang nghe" phản ánh
+      // vị trí mới mà không ghi mỗi frame.
+      if (_library != null && p.inMilliseconds - _lastPersistMs >= _persistIntervalMs) {
+        _lastPersistMs = p.inMilliseconds;
+        _persistProgress();
+      }
     });
     _durSub = _player.durationStream.listen((d) {
       if (_disposed) return;
@@ -104,18 +129,24 @@ class AudioPlayerController extends ChangeNotifier {
 
   /// Hết một tập hoặc kênh: tự sang tập kế tiếp trong queue (nếu có), để
   /// "Phát tất cả" chạy liền mạch qua toàn bộ danh sách.
+  ///
+  /// Bất biến queue: [_queue] chỉ chứa các tập *sắp phát* (KHÔNG chứa tập đang
+  /// phát [_episode]); tập kế luôn là `_queue.first`. Giao diện dựng queue theo
+  /// đúng quy ước này (sublist sau tập được chọn), nên ở đây chỉ cần bốc đầu.
   Future<void> _onCompleted() async {
     final current = _episode;
     if (current == null) return;
     _saveResume(current);
-    final idx = _indexOf(current);
-    if (idx == null || idx + 1 >= _queue.length) return;
-    // Queue còn tập kế — chạy tiếp. `playEpisode` tự lo race/seq.
+    // Đánh dấu tập vừa phát hết là "đã xong" (thoát khỏi danh sách nghe tiếp).
+    _persistProgress();
+    if (_queue.isEmpty) return;
+    final next = _queue.first;
+    // Queue cho lần kế: bỏ luôn `next` (nó sẽ thành đang phát) — giữ bất biến.
     unawaited(
       playEpisode(
         podcast: _podcast ?? Podcast.unknown,
-        episode: _queue[idx + 1],
-        queue: _queue.skip(idx + 2).toList(),
+        episode: next,
+        queue: _queue.skip(1).toList(),
       ),
     );
   }
@@ -166,16 +197,14 @@ class AudioPlayerController extends ChangeNotifier {
   /// Request hiện tại còn là request mới nhất không (không bị request sau chèn).
   bool _isCurrentRequest(int seq) => !_disposed && seq == _seq;
 
-  /// Chuyển sang tập kế tiếp trong queue.
+  /// Chuyển sang tập kế tiếp trong queue (đầu queue = tập sắp phát).
   Future<void> skipNext() async {
-    final current = _episode;
-    final idx = _indexOf(current);
-    if (idx == null || idx + 1 >= _queue.length) return;
-    final e = _queue[idx + 1];
+    if (_queue.isEmpty) return;
+    final next = _queue.first;
     await playEpisode(
       podcast: _podcast ?? Podcast.unknown,
-      episode: e,
-      queue: _queue.skip(idx + 2).toList(),
+      episode: next,
+      queue: _queue.skip(1).toList(),
     );
   }
 
@@ -188,13 +217,46 @@ class AudioPlayerController extends ChangeNotifier {
   /// Lùi 15 giây — nghe podcast muốn nghe lại đoạn vừa rồi.
   Future<void> back15() async {
     final target = _position - const Duration(seconds: 15);
-    await seek(target < Duration.zero ? Duration.zero : target);
+    final clamped = target < Duration.zero ? Duration.zero : target;
+    await seek(clamped);
+    // Persist vị trí đích ngay, không chờ stream push (tránh ghi vị trí cũ).
+    _persistProgress(at: clamped);
+  }
+
+  /// Tiến 30 giây — bỏ qua đoạn không cần nghe.
+  Future<void> skipForward() async {
+    final target = _position + const Duration(seconds: 30);
+    final clamped =
+        _duration > Duration.zero && target > _duration ? _duration : target;
+    await seek(clamped);
+    _persistProgress(at: clamped);
+  }
+
+  /// Ghi tiến độ vào thư viện (upsert "đang nghe"). Chạy khi tạm dừng, chuyển
+  /// tập, hoặc cách quãng trong lúc phát — để thư viện luôn có vị trí mới nhất.
+  ///
+  /// [at] cho phép ghi vị trí đích khi vừa seek (vì `_position` chưa kịp cập
+  /// nhật từ stream); mặc định dùng [_position].
+  void _persistProgress({Duration? at}) {
+    final lib = _library;
+    final p = _podcast;
+    final e = _episode;
+    if (lib == null || p == null || e == null) return;
+    lib.updateListenProgress(
+      podcastId: p.id,
+      podcastName: p.name,
+      artworkUrl: p.artwork.url,
+      episode: e,
+      position: at ?? _position,
+      duration: _duration,
+    );
   }
 
   Future<void> playPause() async {
     if (_state == PlaybackState.error || !hasCurrent) return;
     if (_player.playing) {
       _saveResume(_episode);
+      _persistProgress();
       await _player.pause();
     } else {
       await _player.play();
@@ -206,14 +268,6 @@ class AudioPlayerController extends ChangeNotifier {
     await _player.setSpeed(speed);
     await _prefs.setPlaybackSpeed(speed);
     notifyListeners();
-  }
-
-  int? _indexOf(Episode? e) {
-    if (e == null) return null;
-    for (var i = 0; i < _queue.length; i++) {
-      if (_queue[i].id == e.id) return i;
-    }
-    return null;
   }
 
   /// Lưu vị trí phát để lần sau mở app resume được.

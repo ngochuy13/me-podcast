@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'library/library_models.dart';
 import 'podcast/podcast_source.dart';
 import 'podcast/source_registry.dart';
 
@@ -15,6 +16,11 @@ class Prefs {
   static const _kSearchHistory = 'search_history';
   static const _kPlaybackSpeed = 'playback_speed';
   static const _kResume = 'resume_episode'; // {podcastId, episodeIndex, position}
+
+  // Thư viện — chuỗi JSON của mảng.
+  static const _kSavedChannels = 'saved_channels'; // [podcastId]
+  static const _kSavedEpisodes = 'saved_episodes'; // [SavedEpisode]
+  static const _kListenHistory = 'listen_history'; // [ListenEntry]
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -70,5 +76,44 @@ class Prefs {
       _sp.setString(_kResume, jsonEncode(state));
 
   Future<void> clearResumeState() => _sp.remove(_kResume);
+
+  // ----- Thư viện: kênh/tập đã lưu + lịch sử đang nghe -----
+
+  List<String> get savedChannelIds => _sp.getStringList(_kSavedChannels) ?? [];
+
+  Future<void> setSavedChannels(List<String> ids) =>
+      _sp.setStringList(_kSavedChannels, ids);
+
+  List<SavedEpisode> get savedEpisodes {
+    final raw = _sp.getString(_kSavedEpisodes);
+    if (raw == null) return [];
+    try {
+      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      return list.map(SavedEpisode.fromJson).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> setSavedEpisodes(List<SavedEpisode> list) => _sp.setString(
+        _kSavedEpisodes,
+        jsonEncode(list.map((e) => e.toJson()).toList()),
+      );
+
+  List<ListenEntry> get listenHistory {
+    final raw = _sp.getString(_kListenHistory);
+    if (raw == null) return [];
+    try {
+      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      return list.map(ListenEntry.fromJson).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> setListenHistory(List<ListenEntry> list) => _sp.setString(
+        _kListenHistory,
+        jsonEncode(list.map((e) => e.toJson()).toList()),
+      );
 }
 

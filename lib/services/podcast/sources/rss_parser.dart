@@ -29,12 +29,12 @@ class RssParser {
     if (channel == null) return null;
 
     final name = _text(channel, 'title') ?? spec.fallbackName;
-    final author = _text(channel, 'itunes:author') ??
+    final author =
+        _text(channel, 'itunes:author') ??
         _text(channel, 'author') ??
         spec.fallbackAuthor;
-    final description = _text(channel, 'description') ??
-        _text(channel, 'itunes:summary') ??
-        '';
+    final description =
+        _text(channel, 'description') ?? _text(channel, 'itunes:summary') ?? '';
     final rawArtwork = _imageUrl(channel);
 
     final podcast = Podcast(
@@ -60,9 +60,8 @@ class RssParser {
           id: '${spec.id}-$idx',
           name: _text(item, 'title') ?? 'Tập $idx',
           index: idx,
-          description: _text(item, 'description') ??
-              _text(item, 'itunes:summary') ??
-              '',
+          description:
+              _text(item, 'description') ?? _text(item, 'itunes:summary') ?? '',
           duration: _parseDuration(_text(item, 'itunes:duration')),
           publishedAt: _rfc822ToDate(_text(item, 'pubDate')),
           audioUrl: audioUrl,

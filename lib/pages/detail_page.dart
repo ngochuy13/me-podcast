@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../services/library/library_store.dart';
 import '../services/podcast_backend.dart';
 import '../services/player/audio_player_controller.dart';
 import '../utils/format.dart';
@@ -14,12 +15,14 @@ class DetailPage extends StatefulWidget {
   final Podcast podcast;
   final PodcastBackend backend;
   final AudioPlayerController player;
+  final LibraryStore? library;
 
   const DetailPage({
     super.key,
     required this.podcast,
     required this.backend,
     required this.player,
+    this.library,
   });
 
   @override
@@ -62,7 +65,10 @@ class _DetailPageState extends State<DetailPage> {
     if (mounted) {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => PlayerPage(player: widget.player),
+          builder: (_) => PlayerPage(
+            player: widget.player,
+            library: widget.library,
+          ),
         ),
       );
     }
@@ -71,8 +77,27 @@ class _DetailPageState extends State<DetailPage> {
   @override
   Widget build(BuildContext context) {
     final p = widget.podcast;
+    final library = widget.library;
     return Scaffold(
-      appBar: AppBar(title: Text(p.name)),
+      appBar: AppBar(
+        title: Text(p.name),
+        actions: [
+          if (library != null)
+            ListenableBuilder(
+              listenable: Listenable.merge([library]),
+              builder: (context, _) {
+                final saved = library.isChannelSaved(p.id);
+                return IconButton(
+                  tooltip: saved ? 'Bỏ lưu kênh' : 'Lưu kênh',
+                  icon: Icon(
+                    saved ? Icons.bookmark : Icons.bookmark_outline,
+                  ),
+                  onPressed: () => library.toggleChannelSaved(p),
+                );
+              },
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -113,6 +138,8 @@ class _DetailPageState extends State<DetailPage> {
                   for (final e in episodes)
                     _EpisodeTile(
                       episode: e,
+                      library: widget.library,
+                      podcast: widget.podcast,
                       onTap: () => _playOne(e, episodes),
                     ),
                 ],
@@ -205,15 +232,23 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Một dòng tập trong danh sách.
+/// Một dòng tập trong danh sách — bấm phát, nút bookmark lưu/bỏ lưu tập.
 class _EpisodeTile extends StatelessWidget {
   final Episode episode;
+  final Podcast podcast;
+  final LibraryStore? library;
   final VoidCallback onTap;
-  const _EpisodeTile({required this.episode, required this.onTap});
+  const _EpisodeTile({
+    required this.episode,
+    required this.podcast,
+    required this.library,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final lib = library;
     return ListTile(
       onTap: onTap,
       contentPadding: EdgeInsets.zero,
@@ -233,6 +268,24 @@ class _EpisodeTile extends StatelessWidget {
             formatDate(episode.publishedAt),
         ].where((s) => s.isNotEmpty).join(' · '),
       ),
+      trailing: lib == null
+          ? null
+          : ListenableBuilder(
+              listenable: lib,
+              builder: (context, _) {
+                final saved = lib.isEpisodeSaved(episode.id);
+                return IconButton(
+                  tooltip: saved ? 'Bỏ lưu tập' : 'Lưu tập',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    saved ? Icons.bookmark : Icons.bookmark_outline,
+                    color: saved ? Colors.redAccent : scheme.onSurfaceVariant,
+                  ),
+                  onPressed: () =>
+                      lib.toggleEpisodeSaved(podcast: podcast, episode: episode),
+                );
+              },
+            ),
     );
   }
 }

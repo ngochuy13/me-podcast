@@ -1,14 +1,18 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../models/podcast.dart';
+import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../utils/format.dart';
 
 /// Màn hình player toàn màn hình: bìa lớn, thanh seek, play/pause, chuyển tập,
-/// chỉnh tốc độ. Mở từ mini-player hoặc sau khi bấm phát một tập.
+/// chỉnh tốc độ, mô tả tập và danh sách hàng đợi. Mở từ mini-player hoặc sau
+/// khi bấm phát một tập.
 class PlayerPage extends StatefulWidget {
   final AudioPlayerController player;
-  const PlayerPage({super.key, required this.player});
+  final LibraryStore? library;
+  const PlayerPage({super.key, required this.player, this.library});
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -20,7 +24,12 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(p.podcast?.name ?? 'Đang phát')),
+      appBar: AppBar(
+        title: Text(p.podcast?.name ?? 'Đang phát'),
+        actions: [
+          if (widget.library != null) _FavoriteAction(player: p, library: widget.library!),
+        ],
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: p,
@@ -29,43 +38,134 @@ class _PlayerPageState extends State<PlayerPage> {
             if (episode == null) {
               return const Center(child: Text('Chưa có tập đang phát'));
             }
-            return Padding(
+            return ListView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _BigArtwork(url: p.podcast?.artwork.url),
-                  const SizedBox(height: 24),
+              children: [
+                _BigArtwork(url: p.podcast?.artwork.url),
+                const SizedBox(height: 24),
+                Text(
+                  episode.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  p.podcast?.author ?? '',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 24),
+                _SeekSlider(controller: p),
+                const SizedBox(height: 12),
+                _Controls(controller: p),
+                const SizedBox(height: 16),
+                Center(child: _SpeedControl(controller: p)),
+                const SizedBox(height: 24),
+                if (episode.description.isNotEmpty) ...[
                   Text(
-                    episode.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    'Mô tả tập',
                     style: Theme.of(context)
                         .textTheme
-                        .titleLarge
+                        .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
-                    p.podcast?.author ?? '',
-                    textAlign: TextAlign.center,
+                    episode.description,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
-                  const Spacer(),
-                  _SeekSlider(controller: p),
-                  const Spacer(),
-                  _Controls(controller: p),
-                  const SizedBox(height: 8),
-                  _SpeedControl(controller: p),
+                  const SizedBox(height: 16),
                 ],
-              ),
+                _QueueList(controller: p),
+              ],
             );
           },
         ),
       ),
+    );
+  }
+}
+
+/// Nút lưu / bỏ lưu tập đang phát (chỉ khi có thư viện).
+class _FavoriteAction extends StatelessWidget {
+  final AudioPlayerController player;
+  final LibraryStore library;
+  const _FavoriteAction({required this.player, required this.library});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([player, library]),
+      builder: (context, _) {
+        final episode = player.episode;
+        if (episode == null) return const SizedBox.shrink();
+        final saved = library.isEpisodeSaved(episode.id);
+        return IconButton(
+          tooltip: saved ? 'Bỏ lưu tập này' : 'Lưu tập này',
+          icon: Icon(
+            saved ? Icons.bookmark : Icons.bookmark_outline,
+          ),
+          onPressed: () {
+            final pod = player.podcast;
+            if (pod == null) return;
+            library.toggleEpisodeSaved(podcast: pod, episode: episode);
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Danh sách hàng đợi phát — bấm để nhảy tới tập đó.
+class _QueueList extends StatelessWidget {
+  final AudioPlayerController controller;
+  const _QueueList({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final queue = controller.queue;
+    if (queue.isEmpty) return const SizedBox.shrink();
+    final current = controller.episode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sắp phát (${queue.length})',
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        for (final e in queue)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: Icon(
+              e.id == current?.id ? Icons.graphic_eq : Icons.music_note,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            onTap: () => controller.playEpisode(
+              podcast: controller.podcast ?? Podcast.unknown,
+              episode: e,
+              // Nhảy tới tập này: các tập còn lại trong queue PHÍA SAU nó mới
+              // là "sắp phát" tiếp (khớp bất biến: queue không chứa tập đang phát).
+              queue: controller.queue
+                  .skip(controller.queue.indexOf(e) + 1)
+                  .toList(),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -180,6 +280,13 @@ class _Controls extends StatelessWidget {
           onPressed: isLoading ? null : () => controller.back15(),
           iconSize: 36,
           icon: const Icon(Icons.replay_10),
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Tiến 30 giây',
+          onPressed: isLoading ? null : () => controller.skipForward(),
+          iconSize: 36,
+          icon: const Icon(Icons.forward_30),
         ),
         const SizedBox(width: 8),
         Container(

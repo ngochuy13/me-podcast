@@ -1,3 +1,5 @@
+import 'rss_demo_feed.dart';
+
 /// Mô tả một kênh podcast để [RssBackend] tải.
 class RssChannelSpec {
   final String id;
@@ -33,10 +35,9 @@ class RssFeedCatalog {
       feedUrl: 'https://example.invalid/tech-today.xml', // không dùng được
       fallbackName: 'Tech Today',
       fallbackAuthor: 'Đội ngũ Tech Today',
-      fallbackArtwork:
-          'https://picsum.photos/seed/techtoday/400/400',
+      fallbackArtwork: 'https://picsum.photos/seed/techtoday/400/400',
       genres: ['Công nghệ', 'Tin tức'],
-      demoFeed: _demoFeed(
+      demoFeed: RssDemoFeed.feed(
         title: 'Tech Today',
         author: 'Đội ngũ Tech Today',
         description:
@@ -89,11 +90,10 @@ class RssFeedCatalog {
       fallbackAuthor: 'Anna Nguyen',
       fallbackArtwork: 'https://picsum.photos/seed/motivation/400/400',
       genres: ['Động lực', 'Tự lực'],
-      demoFeed: _demoFeed(
+      demoFeed: RssDemoFeed.feed(
         title: 'Motivation Daily',
         author: 'Anna Nguyen',
-        description:
-            'Nguồn động lực và năng lượng tích cực mỗi buổi sáng.',
+        description: 'Nguồn động lực và năng lượng tích cực mỗi buổi sáng.',
         artwork: 'https://picsum.photos/seed/motivation/400/400',
         genre: 'Động lực',
         items: [
@@ -123,17 +123,9 @@ class RssFeedCatalog {
     ),
   ];
 
-  static RssChannelSpec? byId(String id) {
-    for (final s in channels) {
-      if (s.id == id) return s;
-    }
-    return null;
-  }
+  // ----- demo helpers (dùng chung bộ dựng trong rss_demo_feed.dart) -----
 
-  // ----- demo helpers -----
-
-  static String _song(int n) =>
-      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-$n.mp3';
+  static String _song(int n) => RssDemoFeed.song(n);
 
   static String _item({
     required String title,
@@ -141,41 +133,11 @@ class RssFeedCatalog {
     required String audio,
     required String pub,
     required String dur,
-  }) =>
-      '''
-      <item>
-        <title>${_esc(title)}</title>
-        <description>${_esc(desc)}</description>
-        <enclosure url="$audio" type="audio/mpeg" length="0" />
-        <pubDate>$pub</pubDate>
-        <itunes:duration>$dur</itunes:duration>
-      </item>''';
-
-  static String _demoFeed({
-    required String title,
-    required String author,
-    required String description,
-    required String artwork,
-    required String genre,
-    required List<String> items,
-  }) =>
-      '''
-      <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
-        <channel>
-          <title>${_esc(title)}</title>
-          <itunes:author>${_esc(author)}</itunes:author>
-          <description>${_esc(description)}</description>
-          <itunes:summary>${_esc(description)}</itunes:summary>
-          <itunes:image href="$artwork" />
-          <itunes:category text="$genre" />
-          <lastBuildDate>Mon, 29 Jan 2026 08:00:00 GMT</lastBuildDate>
-          ${items.join('\n')}
-        </channel>
-      </rss>''';
-
-  static String _esc(String s) => s
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;');
+  }) => RssDemoFeed.item(
+    title: title,
+    desc: desc,
+    audio: audio,
+    pub: pub,
+    dur: dur,
+  );
 }

@@ -1,5 +1,6 @@
 import 'podcast_source.dart';
 import 'sources/rss_source.dart';
+import 'sources/rss_source_v2.dart';
 
 /// Đăng ký toàn bộ nguồn podcast của app. Thêm nguồn = thêm vào đây.
 class SourceRegistry {
@@ -10,6 +11,7 @@ class SourceRegistry {
 
   static final List<PodcastSource> all = [
     rssSource,
+    rssSourceV2,
   ];
 
   static PodcastSource byId(String id) {

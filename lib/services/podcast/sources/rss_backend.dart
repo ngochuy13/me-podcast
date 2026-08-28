@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-
 import '../../../models/podcast.dart';
 import '../../../models/episode.dart';
 import '../../../models/category.dart';
@@ -13,9 +12,14 @@ import 'rss_parser.dart';
 
 /// Backend nguồn RSS: tải feed http (hoặc dùng demo feed nhúng khi offline),
 /// parse chuẩn RSS 2.0 + iTunes namespace thành [Podcast]/[Episode].
+///
+/// Nhận danh mục kênh qua constructor để nhiều nguồn RSS khác nhau (mỗi nguồn
+/// một bộ kênh) dùng chung một client — giống plugin nguồn của bản chữ.
 class RssBackend implements PodcastBackend {
-  RssBackend();
+  RssBackend({List<RssChannelSpec>? channels})
+    : channels = channels ?? RssFeedCatalog.channels;
 
+  final List<RssChannelSpec> channels;
   final http.Client _client = http.Client();
   static const _timeout = Duration(seconds: 12);
 
@@ -29,11 +33,9 @@ class RssBackend implements PodcastBackend {
 
   @override
   Future<PodcastList> fetchFresh() async {
-    final channels = await Future.wait(
-      RssFeedCatalog.channels.map(_loadChannel),
-    );
+    final loaded = await Future.wait(channels.map(_loadChannel));
     _fetched = true;
-    return PodcastList(items: channels.whereType<Podcast>().toList());
+    return PodcastList(items: loaded.whereType<Podcast>().toList());
   }
 
   @override
@@ -61,9 +63,7 @@ class RssBackend implements PodcastBackend {
 
   Future<String?> _fetch(String url) async {
     try {
-      final res = await _client
-          .get(Uri.parse(url))
-          .timeout(_timeout);
+      final res = await _client.get(Uri.parse(url)).timeout(_timeout);
       if (res.statusCode != 200) return null;
       return utf8.decode(res.bodyBytes);
     } catch (_) {
@@ -71,9 +71,16 @@ class RssBackend implements PodcastBackend {
     }
   }
 
+  RssChannelSpec? channelsById(String id) {
+    for (final s in channels) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
   @override
   Future<Podcast> fetchPodcast(String id) async {
-    final spec = RssFeedCatalog.byId(id);
+    final spec = channelsById(id);
     if (spec == null) return Podcast.unknown;
     final raw = await _loadFeed(spec);
     final parsed = RssParser.parse(raw, spec);
@@ -82,7 +89,7 @@ class RssBackend implements PodcastBackend {
 
   @override
   Future<EpisodeList> fetchEpisodes(String podcastId) async {
-    final spec = RssFeedCatalog.byId(podcastId);
+    final spec = channelsById(podcastId);
     if (spec == null) return EpisodeList.empty();
     final raw = await _loadFeed(spec);
     final parsed = RssParser.parse(raw, spec);
@@ -95,7 +102,7 @@ class RssBackend implements PodcastBackend {
     final kw = keyword.trim().toLowerCase();
     if (kw.isEmpty) return PodcastList.empty();
     final results = <Podcast>[];
-    for (final spec in RssFeedCatalog.channels) {
+    for (final spec in channels) {
       final p = await _loadChannel(spec);
       if (p == null) continue;
       if (p.name.toLowerCase().contains(kw) ||
@@ -109,7 +116,7 @@ class RssBackend implements PodcastBackend {
   @override
   Future<CategoryList> fetchCategories() async {
     final set = <String>{};
-    for (final spec in RssFeedCatalog.channels) {
+    for (final spec in channels) {
       set.addAll(spec.genres);
     }
     return CategoryList(
