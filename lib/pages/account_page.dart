@@ -86,7 +86,10 @@ class _Profile extends StatelessWidget {
         if (continueList.isNotEmpty)
           OutlinedButton.icon(
             onPressed: () => _confirmClearHistory(context),
-            icon: const Icon(Icons.delete_sweep_outlined, size: AppControl.iconSize),
+            icon: const Icon(
+              Icons.delete_sweep_outlined,
+              size: AppControl.iconSize,
+            ),
             label: const Text('Xoá lịch sử đang nghe'),
           ),
       ],

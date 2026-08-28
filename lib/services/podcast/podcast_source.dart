@@ -51,8 +51,7 @@ class PodcastList {
 
   const PodcastList({required this.items, this.total});
 
-  factory PodcastList.empty() =>
-      const PodcastList(items: <Podcast>[]);
+  factory PodcastList.empty() => const PodcastList(items: <Podcast>[]);
 }
 
 /// Danh sách tập của một kênh.
@@ -62,8 +61,7 @@ class EpisodeList {
 
   const EpisodeList({required this.items, this.total});
 
-  factory EpisodeList.empty() =>
-      const EpisodeList(items: <Episode>[]);
+  factory EpisodeList.empty() => const EpisodeList(items: <Episode>[]);
 }
 
 /// Danh sách thể loại.
@@ -72,6 +70,5 @@ class CategoryList {
 
   const CategoryList({required this.items});
 
-  factory CategoryList.empty() =>
-      const CategoryList(items: <Category>[]);
+  factory CategoryList.empty() => const CategoryList(items: <Category>[]);
 }

@@ -1,17 +1,26 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../services/library/library_store.dart';
-import '../services/podcast_backend.dart';
 import '../services/player/audio_player_controller.dart';
+import '../services/podcast_backend.dart';
+import '../theme/tokens.dart';
 import '../utils/format.dart';
+import '../utils/responsive.dart';
+import '../widgets/artwork.dart';
 import '../widgets/download_action.dart';
+import '../widgets/section_header.dart';
+import '../widgets/skeleton.dart';
+import '../widgets/status_views.dart';
 import 'player_page.dart';
 
-/// Trang chi tiết kênh podcast: header (bìa, mô tả) + danh sách tập.
-/// Nút "Phát" chạy toàn bộ danh sách làm hàng đợi.
+/// Trang chi tiết kênh podcast: header (bìa, tên, thống kê) + tóm tắt mở rộng
+/// + danh sách tập. Nút "Phát tất cả" chạy cả danh sách làm hàng đợi.
+///
+/// Ba trạng thái tách bạch như bản chuẩn: khung xương khi tải, [ErrorView] kèm
+/// nút thử lại khi lỗi, [EmptyView] khi kênh thật sự chưa có tập — trước đây
+/// lỗi mạng bị nuốt và hiện nhầm thành "chưa có tập nào".
 class DetailPage extends StatefulWidget {
   final Podcast podcast;
   final PodcastBackend backend;
@@ -31,8 +40,12 @@ class DetailPage extends StatefulWidget {
 }
 
 class _DetailPageState extends State<DetailPage> {
-  late Future<List<Episode>> _future;
-  List<Episode> _cached = const [];
+  List<Episode> _episodes = const [];
+  bool _loading = true;
+  Object? _error;
+
+  /// Kênh sau khi vá thêm trường mà trang danh sách không có (mô tả, số tập).
+  late Podcast _podcast = widget.podcast;
 
   @override
   void initState() {
@@ -40,191 +53,253 @@ class _DetailPageState extends State<DetailPage> {
     _load();
   }
 
-  void _load() {
-    _future = widget.backend
-        .fetchEpisodes(widget.podcast.id)
-        .then((list) {
-          _cached = list.items;
-          return list.items;
-        })
-        .catchError((_) => <Episode>[]);
-  }
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
-  Future<void> _playAll(List<Episode> episodes) async {
-    final first = episodes.firstOrNull;
-    if (first == null) return;
-    await _playOne(first, episodes);
-  }
+    // Bản kênh đến từ trang danh sách thường thiếu mô tả/thống kê -> xin bản
+    // đầy đủ song song với danh sách tập. Hỏng phần này chỉ mất phần "Giới
+    // thiệu", nên nuốt lỗi riêng ở đây thay vì cho cả trang chết theo.
+    final detail = widget.backend
+        .fetchPodcast(_podcast.id)
+        .then<Podcast?>((v) => v)
+        .catchError((_) => null);
 
-  Future<void> _playOne(Episode e, List<Episode> all) async {
-    final idx = all.indexWhere((x) => x.id == e.id);
-    await widget.player.playEpisode(
-      podcast: widget.podcast,
-      episode: e,
-      queue: all.skip(idx + 1).toList(),
-    );
-    if (mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => PlayerPage(
-            player: widget.player,
-            library: widget.library,
-          ),
-        ),
-      );
+    try {
+      final list = await widget.backend.fetchEpisodes(_podcast.id);
+      final full = await detail;
+      if (!mounted) return;
+      setState(() {
+        if (full != null) _podcast = _podcast.fillGapsFrom(full);
+        _episodes = list.items;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e;
+      });
     }
+  }
+
+  Future<void> _playAll() async {
+    final first = _episodes.firstOrNull;
+    if (first == null) return;
+    await _playOne(first);
+  }
+
+  Future<void> _playOne(Episode e) async {
+    final idx = _episodes.indexWhere((x) => x.id == e.id);
+    await widget.player.playEpisode(
+      podcast: _podcast,
+      episode: e,
+      queue: _episodes.skip(idx + 1).toList(),
+    );
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            PlayerPage(player: widget.player, library: widget.library),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.podcast;
+    final p = _podcast;
     final library = widget.library;
     return Scaffold(
       appBar: AppBar(
-        title: Text(p.name),
+        title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (library != null)
             ListenableBuilder(
-              listenable: Listenable.merge([library]),
+              listenable: library,
               builder: (context, _) {
                 final saved = library.isChannelSaved(p.id);
                 return IconButton(
                   tooltip: saved ? 'Bỏ lưu kênh' : 'Lưu kênh',
-                  icon: Icon(
-                    saved ? Icons.bookmark : Icons.bookmark_outline,
-                  ),
+                  icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline),
                   onPressed: () => library.toggleChannelSaved(p),
                 );
               },
             ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _Header(podcast: p),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => _playAll(_cached),
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Phát tất cả'),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Tập phát hành',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          FutureBuilder<List<Episode>>(
-            future: _future,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              final episodes = snap.data ?? const [];
-              if (episodes.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: Text('Chưa có tập nào')),
-                );
-              }
-              return Column(
-                children: [
-                  for (final e in episodes)
-                    _EpisodeTile(
-                      episode: e,
-                      library: widget.library,
-                      podcast: widget.podcast,
-                      onTap: () => _playOne(e, episodes),
-                    ),
-                ],
-              );
-            },
+          IconButton(
+            tooltip: 'Làm mới',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _load,
           ),
         ],
       ),
+      body: ContentWidth(
+        maxWidth: 900,
+        child: RefreshIndicator(onRefresh: _load, child: _body()),
+      ),
+    );
+  }
+
+  Widget _body() {
+    // Lần đầu chưa có gì: khung xương đúng dáng trang thật, không spinner trống.
+    if (_loading && _episodes.isEmpty) return const DetailSkeleton();
+
+    return ListView(
+      padding: const EdgeInsets.all(AppSpace.loose),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        _Header(podcast: _podcast),
+        const SizedBox(height: AppSpace.loose),
+        _playBar(),
+        if (_podcast.description.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.tight),
+          _Synopsis(text: _podcast.description),
+        ],
+        SectionHeader(
+          title: 'Tập phát hành',
+          trailingText: _episodes.isEmpty ? null : '${_episodes.length} tập',
+        ),
+        ..._episodeSection(),
+        const SizedBox(height: AppSpace.section),
+      ],
+    );
+  }
+
+  /// Nút phát chính. Chưa có tập thì **disable** thay vì bấm vào không có gì
+  /// xảy ra — nút chết im lặng là lỗi UX của bản trước.
+  Widget _playBar() {
+    final ready = _episodes.isNotEmpty;
+    return SizedBox(
+      height: AppControl.primaryButtonHeight,
+      child: FilledButton.icon(
+        onPressed: ready ? _playAll : null,
+        icon: const Icon(Icons.play_arrow_rounded),
+        label: Text(
+          ready ? 'Phát tất cả (${_episodes.length})' : 'Phát tất cả',
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _episodeSection() {
+    if (_error != null && _episodes.isEmpty) {
+      return [ErrorView(message: ErrorView.friendly(_error!), onRetry: _load)];
+    }
+    if (_episodes.isEmpty) {
+      return [
+        const EmptyView(
+          icon: Icons.podcasts_outlined,
+          message: 'Kênh này chưa có tập nào.',
+          hint: 'Kéo xuống để tải lại — feed có thể vừa cập nhật.',
+          compact: true,
+        ),
+      ];
+    }
+    return [
+      for (final e in _episodes)
+        _EpisodeTile(
+          episode: e,
+          podcast: _podcast,
+          library: widget.library,
+          onTap: () => _playOne(e),
+        ),
+    ];
+  }
+}
+
+/// Tóm tắt kênh — thu gọn 3 dòng, bấm để mở rộng. Mô tả feed RSS thường rất
+/// dài; đổ hết ra sẽ đẩy danh sách tập xuống quá sâu.
+class _Synopsis extends StatefulWidget {
+  final String text;
+  const _Synopsis({required this.text});
+
+  @override
+  State<_Synopsis> createState() => _SynopsisState();
+}
+
+class _SynopsisState extends State<_Synopsis> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Giới thiệu'),
+        AnimatedSize(
+          duration: AppMotion.swap,
+          curve: AppMotion.curve,
+          alignment: Alignment.topCenter,
+          child: Text(
+            widget.text,
+            maxLines: _expanded ? null : 3,
+            overflow: _expanded ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.palette.textSecondary,
+              height: 1.45,
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(_expanded ? 'Thu gọn' : 'Xem thêm'),
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Header chi tiết kênh.
+/// Header chi tiết kênh: bìa + tên + tác giả + hàng thống kê + thể loại.
 class _Header extends StatelessWidget {
   final Podcast podcast;
   const _Header({required this.podcast});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final palette = context.palette;
     final p = podcast;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            width: 120,
-            height: 120,
-            child: p.artwork.url == null
-                ? Container(
-                    color: scheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.podcasts,
-                      size: 48,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  )
-                : CachedNetworkImage(
-                    imageUrl: p.artwork.url!,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => Container(
-                      color: scheme.surfaceContainerHighest,
-                      child: Icon(
-                        Icons.podcasts,
-                        size: 48,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-          ),
-        ),
-        const SizedBox(width: 16),
+        Artwork(url: p.artwork.url, size: 132),
+        const SizedBox(width: AppSpace.loose),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 p.name,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                p.author,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final g in p.genres.take(3))
-                    Chip(
-                      label: Text(g),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize:
-                          MaterialTapTargetSize.shrinkWrap,
-                    ),
-                ],
-              ),
+              if (p.author.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.tight),
+                Text(
+                  p.author,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpace.normal),
+              _StatsRow(podcast: p),
+              if (p.genres.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.normal),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final g in p.genres.take(3)) _GenreTag(label: g),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -233,12 +308,84 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Một dòng tập trong danh sách — bấm phát, nút tải + bookmark bên phải.
+/// Hàng thống kê: số tập · lượt theo dõi · điểm — bỏ vế nguồn không trả về.
+class _StatsRow extends StatelessWidget {
+  final Podcast podcast;
+  const _StatsRow({required this.podcast});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <(IconData, String)>[
+      if (podcast.episodeCount > 0)
+        (Icons.playlist_play_rounded, '${podcast.episodeCount} tập'),
+      if (podcast.subscriberCount > 0)
+        (Icons.people_outline_rounded, '${podcast.subscriberCount}'),
+      if (podcast.reviewScore > 0)
+        (Icons.star_rounded, podcast.reviewScore.toStringAsFixed(1)),
+      if (podcast.updatedAt != null)
+        (Icons.update_rounded, formatDate(podcast.updatedAt)),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    final palette = context.palette;
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: palette.textSecondary);
+    return Wrap(
+      spacing: AppSpace.loose,
+      runSpacing: AppSpace.tight,
+      children: [
+        for (final (icon, label) in items)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: AppControl.iconSizeChip,
+                color: palette.textFaint,
+              ),
+              const SizedBox(width: AppSpace.tight),
+              Text(label, style: style),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Nhãn thể loại — accent wash, cùng ngôn ngữ với chip lọc ở trang chủ.
+class _GenreTag extends StatelessWidget {
+  final String label;
+  const _GenreTag({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: palette.accentWash,
+        borderRadius: BorderRadius.circular(AppControl.pillRadius),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppControl.pillFontSize - 1,
+          fontWeight: FontWeight.w600,
+          color: palette.accentOnSurface,
+        ),
+      ),
+    );
+  }
+}
+
+/// Một dòng tập — bấm phát, nút tải + lưu bên phải.
 class _EpisodeTile extends StatelessWidget {
   final Episode episode;
   final Podcast podcast;
   final LibraryStore? library;
   final VoidCallback onTap;
+
   const _EpisodeTile({
     required this.episode,
     required this.podcast,
@@ -250,25 +397,20 @@ class _EpisodeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final lib = library;
+    final meta = [
+      if (episode.duration > Duration.zero) formatDuration(episode.duration),
+      if (episode.publishedAt != null) formatDate(episode.publishedAt),
+    ].where((s) => s.isNotEmpty).join(' · ');
+
     return ListTile(
       onTap: onTap,
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
         backgroundColor: scheme.surfaceContainerHighest,
-        child: Icon(
-          Icons.play_arrow,
-          color: scheme.primary,
-        ),
+        child: Icon(Icons.play_arrow, color: scheme.primary),
       ),
       title: Text(episode.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [
-          if (episode.duration > Duration.zero)
-            formatDuration(episode.duration),
-          if (episode.publishedAt != null)
-            formatDate(episode.publishedAt),
-        ].where((s) => s.isNotEmpty).join(' · '),
-      ),
+      subtitle: meta.isEmpty ? null : Text(meta),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -283,10 +425,14 @@ class _EpisodeTile extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     saved ? Icons.bookmark : Icons.bookmark_outline,
-                    color: saved ? Colors.redAccent : scheme.onSurfaceVariant,
+                    color: saved
+                        ? context.palette.accentOnSurface
+                        : scheme.onSurfaceVariant,
                   ),
-                  onPressed: () =>
-                      lib.toggleEpisodeSaved(podcast: podcast, episode: episode),
+                  onPressed: () => lib.toggleEpisodeSaved(
+                    podcast: podcast,
+                    episode: episode,
+                  ),
                 );
               },
             ),

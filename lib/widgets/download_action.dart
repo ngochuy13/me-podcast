@@ -37,7 +37,10 @@ class DownloadAction extends StatelessWidget {
               return IconButton(
                 tooltip: 'Tải xuống để nghe offline',
                 visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.download_outlined, color: scheme.onSurfaceVariant),
+                icon: Icon(
+                  Icons.download_outlined,
+                  color: scheme.onSurfaceVariant,
+                ),
                 onPressed: () =>
                     service.download(podcast: podcast, episode: episode),
               );
@@ -80,7 +83,10 @@ class DownloadAction extends StatelessWidget {
               icon: SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(value: progress, strokeWidth: 2),
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 2,
+                ),
               ),
               label: Text('Đang tải ${(progress * 100).toStringAsFixed(0)}%'),
             );
@@ -95,7 +101,11 @@ class DownloadAction extends StatelessWidget {
             }
             return OutlinedButton.icon(
               onPressed: () => service.delete(episode.id),
-              icon: const Icon(Icons.download_done, size: 18, color: Colors.green),
+              icon: const Icon(
+                Icons.download_done,
+                size: 18,
+                color: Colors.green,
+              ),
               label: const Text('Đã tải'),
             );
           case DownloadStatus.error:

@@ -114,7 +114,8 @@ class _MePodcastAppState extends State<MePodcastApp> {
     final player = _player;
     final library = _library;
     final downloads = _downloads;
-    final home = (prefs == null ||
+    final home =
+        (prefs == null ||
             player == null ||
             library == null ||
             downloads == null)
@@ -193,8 +194,9 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> {
-  late final PodcastBackend backend =
-      SourceRegistry.byId(widget.prefs.sourceId).build();
+  late final PodcastBackend backend = SourceRegistry.byId(
+    widget.prefs.sourceId,
+  ).build();
 
   int _index = 0;
   final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
@@ -210,16 +212,8 @@ class _RootShellState extends State<RootShell> {
       label: 'Đang nghe',
     ),
     (icon: Icons.storage_outlined, active: Icons.storage, label: 'Nguồn'),
-    (
-      icon: Icons.person_outline,
-      active: Icons.person,
-      label: 'Tài khoản',
-    ),
-    (
-      icon: Icons.download_outlined,
-      active: Icons.download,
-      label: 'Tải xuống',
-    ),
+    (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
+    (icon: Icons.download_outlined, active: Icons.download, label: 'Tải xuống'),
   ];
 
   void _select(int i) {
@@ -234,32 +228,35 @@ class _RootShellState extends State<RootShell> {
   }
 
   Widget _pageAt(int i) => switch (i) {
-        0 => HomePage(
-            backend: backend,
-            player: widget.player,
-            library: widget.library,
-            prefs: widget.prefs,
-          ),
-        1 => ListeningPage(
-            backend: backend,
-            player: widget.player,
-            library: widget.library,
-            refreshTrigger: _listeningRefresh,
-          ),
-        2 => SourcePage(
-            prefs: widget.prefs,
-            current: SourceRegistry.byId(widget.prefs.sourceId),
-            onSwitch: widget.onSwitchSource,
-          ),
-        3 => AccountPage(library: widget.library),
-        _ => DownloadPage(
-            library: widget.library,
-            player: widget.player,
-            downloads: widget.downloads,
-            prefs: widget.prefs,
-            backend: backend,
-          ),
-      };
+    0 => HomePage(
+      backend: backend,
+      player: widget.player,
+      library: widget.library,
+      prefs: widget.prefs,
+    ),
+    1 => ListeningPage(
+      backend: backend,
+      player: widget.player,
+      library: widget.library,
+      refreshTrigger: _listeningRefresh,
+      // Thư viện trống thì nút "Khám phá kênh" phải thật sự đưa về tab
+      // Mới — shell giữ chỉ số tab nên phải truyền xuống.
+      onExplore: () => _select(0),
+    ),
+    2 => SourcePage(
+      prefs: widget.prefs,
+      current: SourceRegistry.byId(widget.prefs.sourceId),
+      onSwitch: widget.onSwitchSource,
+    ),
+    3 => AccountPage(library: widget.library),
+    _ => DownloadPage(
+      library: widget.library,
+      player: widget.player,
+      downloads: widget.downloads,
+      prefs: widget.prefs,
+      backend: backend,
+    ),
+  };
 
   @override
   void dispose() {
@@ -300,8 +297,10 @@ class _RootShellState extends State<RootShell> {
 
     // Mini-player nằm ở đáy cột nội dung — phía trên thanh điều hướng ở mọi
     // form factor; khi chưa có tập nào nó tự co thành không có gì.
-    final miniPlayer =
-        MiniPlayer(controller: widget.player, onOpenPlayer: _openPlayer);
+    final miniPlayer = MiniPlayer(
+      controller: widget.player,
+      onOpenPlayer: _openPlayer,
+    );
 
     // Desktop / tablet ngang: điều hướng dạng thanh bên (NavigationRail).
     if (Breakpoints.isWide(context)) {
@@ -336,7 +335,10 @@ class _RootShellState extends State<RootShell> {
             const VerticalDivider(width: 1),
             Expanded(
               child: Column(
-                children: [Expanded(child: content), miniPlayer],
+                children: [
+                  Expanded(child: content),
+                  miniPlayer,
+                ],
               ),
             ),
           ],
@@ -347,7 +349,10 @@ class _RootShellState extends State<RootShell> {
     // Điện thoại: thanh điều hướng dưới cùng; mini-player nằm trên nó.
     return Scaffold(
       body: Column(
-        children: [Expanded(child: content), miniPlayer],
+        children: [
+          Expanded(child: content),
+          miniPlayer,
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

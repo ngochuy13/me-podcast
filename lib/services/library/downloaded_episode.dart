@@ -24,17 +24,17 @@ class DownloadedEpisode {
   });
 
   Map<String, dynamic> toJson() => {
-        'pid': podcastId,
-        'pname': podcastName,
-        'art': artworkUrl,
-        'eid': episode.id,
-        'ename': episode.name,
-        'ei': episode.index,
-        'url': episode.audioUrl,
-        'dur': episode.duration.inMilliseconds,
-        'file': filePath,
-        'size': sizeBytes,
-      };
+    'pid': podcastId,
+    'pname': podcastName,
+    'art': artworkUrl,
+    'eid': episode.id,
+    'ename': episode.name,
+    'ei': episode.index,
+    'url': episode.audioUrl,
+    'dur': episode.duration.inMilliseconds,
+    'file': filePath,
+    'size': sizeBytes,
+  };
 
   factory DownloadedEpisode.fromJson(Map<String, dynamic> m) {
     final episode = Episode(

@@ -82,7 +82,10 @@ class BackupService {
   /// Kênh/tập đã lưu + lịch sử nghe: trộn — vẫn giữ thứ có trên máy này, thêm
   /// cái máy kia chưa có. Cài đặt (nguồn, tốc độ, lịch sử tìm): chỉ áp dụng
   /// nếu [restoreSettings].
-  ImportReport import(Map<String, dynamic> data, {bool restoreSettings = false}) {
+  ImportReport import(
+    Map<String, dynamic> data, {
+    bool restoreSettings = false,
+  }) {
     var channelsAdded = 0;
     var savedAdded = 0;
 
@@ -99,7 +102,8 @@ class BackupService {
     _prefs.setSavedChannels(mergedChannels);
 
     // Tập đã lưu — trộn theo episodeId.
-    final incomingEpisodes = (data['savedEpisodes'] as List?)
+    final incomingEpisodes =
+        (data['savedEpisodes'] as List?)
             ?.whereType<Map>()
             .map((e) => SavedEpisode.fromJson(e.cast<String, dynamic>()))
             .toList() ??
@@ -116,7 +120,8 @@ class BackupService {
     _prefs.setSavedEpisodes(byEid.values.toList());
 
     // Lịch sử nghe — trộn theo keyId, giữ sắp theo lúc cập nhật mới nhất.
-    final incomingHistory = (data['listenHistory'] as List?)
+    final incomingHistory =
+        (data['listenHistory'] as List?)
             ?.whereType<Map>()
             .map((e) => ListenEntry.fromJson(e.cast<String, dynamic>()))
             .toList() ??
@@ -134,7 +139,8 @@ class BackupService {
 
     // Metadata tải xuống: chỉ trộn bản ghi còn giữ file (filePath không rỗng)
     // và chưa có trên máy này — máy kia có file thật mới đáng đi theo.
-    final incomingDown = (data['downloaded'] as List?)
+    final incomingDown =
+        (data['downloaded'] as List?)
             ?.whereType<Map>()
             .map((e) => DownloadedEpisode.fromJson(e.cast<String, dynamic>()))
             .where((d) => d.filePath.isNotEmpty)
@@ -155,9 +161,8 @@ class BackupService {
       if (speed != null && speed > 0) _prefs.setPlaybackSpeed(speed);
       // Khôi phục lịch sử tìm: addSearchTerm prepend + dedup nên thêm ngược
       // để tái dựng đúng thứ tự (từ mới nhất).
-      final history = (data['searchHistory'] as List?)
-              ?.map((e) => e.toString())
-              .toList() ??
+      final history =
+          (data['searchHistory'] as List?)?.map((e) => e.toString()).toList() ??
           const <String>[];
       _prefs.clearSearchHistory();
       for (final t in history.reversed) {

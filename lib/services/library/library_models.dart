@@ -41,50 +41,49 @@ class ListenEntry {
     Duration? duration,
     DateTime? updatedAt,
     bool? finished,
-  }) =>
-      ListenEntry(
-        keyId: keyId,
-        podcastId: podcastId,
-        podcastName: podcastName,
-        artworkUrl: artworkUrl,
-        episodeId: episodeId,
-        episodeName: episodeName,
-        episodeIndex: episodeIndex,
-        position: position ?? this.position,
-        duration: duration ?? this.duration,
-        updatedAt: updatedAt ?? this.updatedAt,
-        finished: finished ?? this.finished,
-      );
+  }) => ListenEntry(
+    keyId: keyId,
+    podcastId: podcastId,
+    podcastName: podcastName,
+    artworkUrl: artworkUrl,
+    episodeId: episodeId,
+    episodeName: episodeName,
+    episodeIndex: episodeIndex,
+    position: position ?? this.position,
+    duration: duration ?? this.duration,
+    updatedAt: updatedAt ?? this.updatedAt,
+    finished: finished ?? this.finished,
+  );
 
   Map<String, dynamic> toJson() => {
-        'key': keyId,
-        'pid': podcastId,
-        'pname': podcastName,
-        'art': artworkUrl,
-        'eid': episodeId,
-        'ename': episodeName,
-        'ei': episodeIndex,
-        'pos': position.inMilliseconds,
-        'dur': duration.inMilliseconds,
-        'at': updatedAt.millisecondsSinceEpoch,
-        'fin': finished,
-      };
+    'key': keyId,
+    'pid': podcastId,
+    'pname': podcastName,
+    'art': artworkUrl,
+    'eid': episodeId,
+    'ename': episodeName,
+    'ei': episodeIndex,
+    'pos': position.inMilliseconds,
+    'dur': duration.inMilliseconds,
+    'at': updatedAt.millisecondsSinceEpoch,
+    'fin': finished,
+  };
 
   factory ListenEntry.fromJson(Map<String, dynamic> m) => ListenEntry(
-        keyId: m['key']?.toString() ?? '',
-        podcastId: m['pid']?.toString() ?? '',
-        podcastName: m['pname']?.toString() ?? '',
-        artworkUrl: m['art']?.toString(),
-        episodeId: m['eid']?.toString() ?? '',
-        episodeName: m['ename']?.toString() ?? '',
-        episodeIndex: (m['ei'] as num?)?.toInt() ?? 0,
-        position: Duration(milliseconds: (m['pos'] as num?)?.toInt() ?? 0),
-        duration: Duration(milliseconds: (m['dur'] as num?)?.toInt() ?? 0),
-        updatedAt: DateTime.fromMillisecondsSinceEpoch(
-          (m['at'] as num?)?.toInt() ?? 0,
-        ),
-        finished: m['fin'] == true,
-      );
+    keyId: m['key']?.toString() ?? '',
+    podcastId: m['pid']?.toString() ?? '',
+    podcastName: m['pname']?.toString() ?? '',
+    artworkUrl: m['art']?.toString(),
+    episodeId: m['eid']?.toString() ?? '',
+    episodeName: m['ename']?.toString() ?? '',
+    episodeIndex: (m['ei'] as num?)?.toInt() ?? 0,
+    position: Duration(milliseconds: (m['pos'] as num?)?.toInt() ?? 0),
+    duration: Duration(milliseconds: (m['dur'] as num?)?.toInt() ?? 0),
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(
+      (m['at'] as num?)?.toInt() ?? 0,
+    ),
+    finished: m['fin'] == true,
+  );
 }
 
 /// Một tập người dùng lưu nhớ (đánh dấu) để phát lại sau.
@@ -102,27 +101,26 @@ class SavedEpisode {
   });
 
   Map<String, dynamic> toJson() => {
-        'pid': podcastId,
-        'pname': podcastName,
-        'art': artworkUrl,
-        'eid': episode.id,
-        'ename': episode.name,
-        'ei': episode.index,
-        'url': episode.audioUrl,
-        'dur': episode.duration.inMilliseconds,
-      };
+    'pid': podcastId,
+    'pname': podcastName,
+    'art': artworkUrl,
+    'eid': episode.id,
+    'ename': episode.name,
+    'ei': episode.index,
+    'url': episode.audioUrl,
+    'dur': episode.duration.inMilliseconds,
+  };
 
   factory SavedEpisode.fromJson(Map<String, dynamic> m) => SavedEpisode(
-        podcastId: m['pid']?.toString() ?? '',
-        podcastName: m['pname']?.toString() ?? '',
-        artworkUrl: m['art']?.toString(),
-        episode: Episode(
-          id: m['eid']?.toString() ?? '',
-          name: m['ename']?.toString() ?? '',
-          index: (m['ei'] as num?)?.toInt() ?? 0,
-          audioUrl: m['url']?.toString() ?? '',
-          duration:
-              Duration(milliseconds: (m['dur'] as num?)?.toInt() ?? 0),
-        ),
-      );
+    podcastId: m['pid']?.toString() ?? '',
+    podcastName: m['pname']?.toString() ?? '',
+    artworkUrl: m['art']?.toString(),
+    episode: Episode(
+      id: m['eid']?.toString() ?? '',
+      name: m['ename']?.toString() ?? '',
+      index: (m['ei'] as num?)?.toInt() ?? 0,
+      audioUrl: m['url']?.toString() ?? '',
+      duration: Duration(milliseconds: (m['dur'] as num?)?.toInt() ?? 0),
+    ),
+  );
 }

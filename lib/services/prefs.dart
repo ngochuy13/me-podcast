@@ -16,13 +16,15 @@ class Prefs {
   static const _kSource = 'podcast_source';
   static const _kSearchHistory = 'search_history';
   static const _kPlaybackSpeed = 'playback_speed';
-  static const _kResume = 'resume_episode'; // {podcastId, episodeIndex, position}
+  static const _kResume =
+      'resume_episode'; // {podcastId, episodeIndex, position}
 
   // Thư viện — chuỗi JSON của mảng.
   static const _kSavedChannels = 'saved_channels'; // [podcastId]
   static const _kSavedEpisodes = 'saved_episodes'; // [SavedEpisode]
   static const _kListenHistory = 'listen_history'; // [ListenEntry]
-  static const _kDownloadedEpisodes = 'downloaded_episodes'; // [DownloadedEpisode]
+  static const _kDownloadedEpisodes =
+      'downloaded_episodes'; // [DownloadedEpisode]
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -51,7 +53,10 @@ class Prefs {
 
   Future<void> addSearchTerm(String term) async {
     final current = searchHistory.where((t) => t != term).toList();
-    await _sp.setStringList(_kSearchHistory, [term, ...current].take(20).toList());
+    await _sp.setStringList(
+      _kSearchHistory,
+      [term, ...current].take(20).toList(),
+    );
   }
 
   Future<void> clearSearchHistory() => _sp.remove(_kSearchHistory);
@@ -98,9 +103,9 @@ class Prefs {
   }
 
   Future<void> setSavedEpisodes(List<SavedEpisode> list) => _sp.setString(
-        _kSavedEpisodes,
-        jsonEncode(list.map((e) => e.toJson()).toList()),
-      );
+    _kSavedEpisodes,
+    jsonEncode(list.map((e) => e.toJson()).toList()),
+  );
 
   List<ListenEntry> get listenHistory {
     final raw = _sp.getString(_kListenHistory);
@@ -114,9 +119,9 @@ class Prefs {
   }
 
   Future<void> setListenHistory(List<ListenEntry> list) => _sp.setString(
-        _kListenHistory,
-        jsonEncode(list.map((e) => e.toJson()).toList()),
-      );
+    _kListenHistory,
+    jsonEncode(list.map((e) => e.toJson()).toList()),
+  );
 
   // ----- Tập đã tải (offline) -----
 
@@ -137,4 +142,3 @@ class Prefs {
         jsonEncode(list.map((e) => e.toJson()).toList()),
       );
 }
-

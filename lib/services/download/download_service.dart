@@ -160,7 +160,11 @@ class DownloadService extends ChangeNotifier {
         await for (final chunk in streamed.stream) {
           if (transfer.cancelled) break;
           sink.add(chunk);
-          _update(keyId, received: ad.received + chunk.length, totalBytes: total);
+          _update(
+            keyId,
+            received: ad.received + chunk.length,
+            totalBytes: total,
+          );
         }
       } finally {
         await sink.close();
@@ -208,7 +212,9 @@ class DownloadService extends ChangeNotifier {
 
   /// Huỷ một vòng tải đang chạy.
   void cancel(String episodeId) {
-    final ad = _active.values.where((a) => a.episode.id == episodeId).firstOrNull;
+    final ad = _active.values
+        .where((a) => a.episode.id == episodeId)
+        .firstOrNull;
     ad?.transfer.cancelled = true;
   }
 

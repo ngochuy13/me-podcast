@@ -22,9 +22,12 @@ enum PlaybackState { idle, loading, playing, paused, error }
 ///
 /// Quan sát bằng [addListener] (ChangeNotifier).
 class AudioPlayerController extends ChangeNotifier {
-  AudioPlayerController(this._prefs, {LibraryStore? library, DownloadService? downloads})
-      : _library = library,
-        _downloads = downloads {
+  AudioPlayerController(
+    this._prefs, {
+    LibraryStore? library,
+    DownloadService? downloads,
+  }) : _library = library,
+       _downloads = downloads {
     _init();
   }
 
@@ -32,8 +35,7 @@ class AudioPlayerController extends ChangeNotifier {
     Prefs prefs, {
     LibraryStore? library,
     DownloadService? downloads,
-  }) =>
-      AudioPlayerController(prefs, library: library, downloads: downloads);
+  }) => AudioPlayerController(prefs, library: library, downloads: downloads);
 
   final Prefs _prefs;
 
@@ -55,6 +57,16 @@ class AudioPlayerController extends ChangeNotifier {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   double _speed = 1.0;
+
+  /// Lỗi phát gần nhất (đã dịch sang câu người đọc được). `null` = không lỗi.
+  ///
+  /// Trước đây `setUrl` hỏng chỉ đặt [PlaybackState.error] rồi vứt luôn ngoại
+  /// lệ, mà không màn nào vẽ trạng thái đó -> người dùng thấy nút phát chết,
+  /// không biết vì sao. Giữ lại câu lỗi để player hiện được + cho thử lại.
+  String? _errorMessage;
+
+  /// Đủ thông tin để [retry] phát lại đúng chỗ vừa hỏng.
+  Duration? _errorResumeAt;
 
   /// Tập thực sự đang nạp trong player (URL đã setUrl). Tách khỏi [_episode]
   /// — [_episode] ghi ngay khi người dùng chọn, còn đây là trạng thái thật của
@@ -86,6 +98,18 @@ class AudioPlayerController extends ChangeNotifier {
   Duration get duration => _duration;
   double get speed => _speed;
 
+  String? get errorMessage => _errorMessage;
+
+  /// Còn bao lâu thì hẹn giờ tắt kích hoạt (`null` = không hẹn).
+  Duration? get sleepRemaining => _sleepDeadline == null
+      ? null
+      : _sleepDeadline!.difference(DateTime.now()).isNegative
+      ? Duration.zero
+      : _sleepDeadline!.difference(DateTime.now());
+
+  /// Có đang hẹn "tắt khi hết tập này" không.
+  bool get sleepAtEndOfEpisode => _sleepAtEndOfEpisode;
+
   bool get isPlaying => _player.playing;
   bool get hasCurrent => _episode != null;
 
@@ -99,7 +123,8 @@ class AudioPlayerController extends ChangeNotifier {
       notifyListeners();
       // Cập nhật thư viện định kỳ trong lúc phát để "đang nghe" phản ánh
       // vị trí mới mà không ghi mỗi frame.
-      if (_library != null && p.inMilliseconds - _lastPersistMs >= _persistIntervalMs) {
+      if (_library != null &&
+          p.inMilliseconds - _lastPersistMs >= _persistIntervalMs) {
         _lastPersistMs = p.inMilliseconds;
         _persistProgress();
       }
@@ -146,6 +171,12 @@ class AudioPlayerController extends ChangeNotifier {
     _saveResume(current);
     // Đánh dấu tập vừa phát hết là "đã xong" (thoát khỏi danh sách nghe tiếp).
     _persistProgress();
+    // Hẹn "tắt khi hết tập" -> dừng ở đây, không nối tập kế.
+    if (_sleepAtEndOfEpisode) {
+      _sleepAtEndOfEpisode = false;
+      notifyListeners();
+      return;
+    }
     if (_queue.isEmpty) return;
     final next = _queue.first;
     // Queue cho lần kế: bỏ luôn `next` (nó sẽ thành đang phát) — giữ bất biến.
@@ -170,6 +201,7 @@ class AudioPlayerController extends ChangeNotifier {
     _podcast = podcast;
     _episode = episode;
     _queue = queue;
+    _errorMessage = null; // lượt phát mới xoá lỗi cũ
     notifyListeners();
 
     // Ưu tiên tập đã tải về máy: phát file cục bộ (nghe offline, không cần mạng).
@@ -197,11 +229,49 @@ class AudioPlayerController extends ChangeNotifier {
       }
       if (!_isCurrentRequest(seq)) return;
       await _player.play();
-    } catch (_) {
+    } catch (e) {
       if (!_isCurrentRequest(seq)) return;
       _state = PlaybackState.error;
+      _errorMessage = _describeError(e);
+      _errorResumeAt = startAt;
       notifyListeners();
     }
+  }
+
+  /// Câu lỗi cho người dùng — tên ngoại lệ kỹ thuật không giúp được gì.
+  String _describeError(Object e) {
+    final text = e.toString().toLowerCase();
+    if (text.contains('socket') ||
+        text.contains('network') ||
+        text.contains('failed host lookup')) {
+      return 'Mất kết nối khi tải audio. Kiểm tra mạng rồi thử lại.';
+    }
+    if (text.contains('404') || text.contains('not found')) {
+      return 'Nguồn không còn file audio của tập này (404).';
+    }
+    if (text.contains('403') || text.contains('401')) {
+      return 'Nguồn từ chối phát tập này.';
+    }
+    if (text.contains('timeout')) {
+      return 'Nguồn phản hồi quá lâu. Thử lại giúp nhé.';
+    }
+    return 'Không phát được tập này. Thử lại hoặc chọn tập khác.';
+  }
+
+  /// Phát lại tập vừa hỏng, từ đúng vị trí đã yêu cầu trước đó.
+  Future<void> retry() async {
+    final p = _podcast;
+    final e = _episode;
+    if (p == null || e == null) return;
+    // Buộc nạp lại: URL cũ đang được nhớ là "đã nạp" nên phải xoá dấu.
+    _loadedEpisodeId = null;
+    _loadedUrl = null;
+    await playEpisode(
+      podcast: p,
+      episode: e,
+      queue: _queue,
+      startAt: _errorResumeAt ?? _position,
+    );
   }
 
   /// Request hiện tại còn là request mới nhất không (không bị request sau chèn).
@@ -236,8 +306,9 @@ class AudioPlayerController extends ChangeNotifier {
   /// Tiến 30 giây — bỏ qua đoạn không cần nghe.
   Future<void> skipForward() async {
     final target = _position + const Duration(seconds: 30);
-    final clamped =
-        _duration > Duration.zero && target > _duration ? _duration : target;
+    final clamped = _duration > Duration.zero && target > _duration
+        ? _duration
+        : target;
     await seek(clamped);
     _persistProgress(at: clamped);
   }
@@ -280,6 +351,43 @@ class AudioPlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ----- Hẹn giờ tắt -----
+
+  Timer? _sleepTimer;
+  DateTime? _sleepDeadline;
+  bool _sleepAtEndOfEpisode = false;
+
+  /// Hẹn giờ tắt sau [d] — dừng phát khi hết giờ. Đặt lại thì thay hẹn cũ.
+  void startSleepTimer(Duration d) {
+    cancelSleepTimer();
+    _sleepDeadline = DateTime.now().add(d);
+    _sleepTimer = Timer(d, () {
+      _sleepDeadline = null;
+      _sleepTimer = null;
+      if (_player.playing) {
+        _persistProgress();
+        _player.pause();
+      }
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  /// Hẹn "tắt khi hết tập đang nghe" — không tự sang tập kế.
+  void sleepAfterCurrentEpisode() {
+    cancelSleepTimer();
+    _sleepAtEndOfEpisode = true;
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepDeadline = null;
+    _sleepAtEndOfEpisode = false;
+    notifyListeners();
+  }
+
   /// Lưu vị trí phát để lần sau mở app resume được.
   void _saveResume(Episode? e) {
     final p = _podcast;
@@ -294,6 +402,7 @@ class AudioPlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _sleepTimer?.cancel();
     _posSub?.cancel();
     _durSub?.cancel();
     _playerStateSub?.cancel();

@@ -12,7 +12,22 @@ String formatDuration(Duration d, {bool alwaysHours = false}) {
 String formatDate(DateTime? d) {
   if (d == null) return '';
   const months = [
-    '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '10',
+    '11',
+    '12',
   ];
   return '${d.day} thg ${months[d.month - 1]}, ${d.year}';
 }
+
+/// Giờ:phút của một mốc thời gian — dùng cho nhãn "Làm mới lúc HH:MM".
+String clockHm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

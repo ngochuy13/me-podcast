@@ -46,11 +46,7 @@ class AppLogo extends StatelessWidget {
               ),
             ),
           ),
-          Icon(
-            Icons.podcasts_rounded,
-            color: Colors.white,
-            size: size * 0.56,
-          ),
+          Icon(Icons.podcasts_rounded, color: Colors.white, size: size * 0.56),
         ],
       ),
     );

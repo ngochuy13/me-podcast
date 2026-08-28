@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/status_views.dart';
+
 import '../../models/podcast.dart';
 import '../../services/download/download_service.dart';
 import '../../services/library/downloaded_episode.dart';
@@ -22,7 +24,7 @@ class DownloadingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle('Đang tải (${active.length})'),
+        SectionTitle('Đang tải', trailingText: '${active.length}'),
         for (final ad in active) _DownloadingTile(ad: ad, service: service),
         const SizedBox(height: 8),
       ],
@@ -46,7 +48,11 @@ class _DownloadingTile extends StatelessWidget {
         height: 22,
         child: CircularProgressIndicator(value: ad.progress, strokeWidth: 2.5),
       ),
-      title: Text(ad.episode.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(
+        ad.episode.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: Text('${ad.podcast.name} · $percent%'),
       trailing: IconButton(
         tooltip: 'Huỷ tải',
@@ -76,30 +82,30 @@ class DownloadedSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Đã tải (0)'),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              'Chưa có tập nào tải xuống. Mở một kênh, bấm nút tải trên từng tập '
-              'để nghe offline.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-            ),
+          const SectionTitle('Đã tải'),
+          const EmptyView(
+            icon: Icons.download_for_offline_outlined,
+            message: 'Chưa có tập nào tải xuống',
+            hint: 'Mở một kênh rồi bấm nút tải trên từng tập để nghe offline.',
+            compact: true,
           ),
         ],
       );
     }
     String size(int bytes) {
-      if (bytes >= 1 << 20) return '${(bytes / (1 << 20)).toStringAsFixed(1)} MB';
-      if (bytes >= 1 << 10) return '${(bytes / (1 << 10)).toStringAsFixed(0)} KB';
+      if (bytes >= 1 << 20) {
+        return '${(bytes / (1 << 20)).toStringAsFixed(1)} MB';
+      }
+      if (bytes >= 1 << 10) {
+        return '${(bytes / (1 << 10)).toStringAsFixed(0)} KB';
+      }
       return '$bytes B';
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle('Đã tải (${items.length})'),
+        SectionTitle('Đã tải', trailingText: '${items.length}'),
         for (final d in items)
           _DownloadedTile(
             d: d,

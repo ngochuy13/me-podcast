@@ -53,8 +53,9 @@ class LibraryStore extends ChangeNotifier {
   }) async {
     final exists = _savedEpisodes.any((e) => e.episode.id == episode.id);
     if (exists) {
-      _savedEpisodes =
-          _savedEpisodes.where((e) => e.episode.id != episode.id).toList();
+      _savedEpisodes = _savedEpisodes
+          .where((e) => e.episode.id != episode.id)
+          .toList();
     } else {
       _savedEpisodes = [
         SavedEpisode(
@@ -74,9 +75,7 @@ class LibraryStore extends ChangeNotifier {
 
   /// Các mục chưa phát xong, sắp theo lúc phát gần nhất.
   List<ListenEntry> get continueListening {
-    final list = _history
-        .where((e) => !e.finished)
-        .toList()
+    final list = _history.where((e) => !e.finished).toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return List.unmodifiable(list);
   }
@@ -94,8 +93,7 @@ class LibraryStore extends ChangeNotifier {
     // gom chính xác được, bỏ qua (tránh trộn chéo giữa các kênh rỗng id).
     if (podcastId.isEmpty || episode.id.isEmpty) return;
     final keyId = '$podcastId:${episode.id}';
-    final finished = duration > Duration.zero &&
-        position >= duration * 0.98;
+    final finished = duration > Duration.zero && position >= duration * 0.98;
     final entry = ListenEntry(
       keyId: keyId,
       podcastId: podcastId,
@@ -111,6 +109,26 @@ class LibraryStore extends ChangeNotifier {
     );
     final rest = _history.where((e) => e.keyId != keyId).toList();
     _history = [entry, ...rest].take(100).toList();
+    await _prefs.setListenHistory(_history);
+    notifyListeners();
+  }
+
+  /// Bỏ **một** mục khỏi "Nghe tiếp" — trả lại bản ghi vừa xoá để nơi gọi dựng
+  /// được nút "Hoàn tác"; xoá nhầm một mục nghe dở mà không lấy lại được thì
+  /// rất khó chịu.
+  Future<ListenEntry?> removeListenEntry(String keyId) async {
+    final removed = _history.where((e) => e.keyId == keyId).firstOrNull;
+    if (removed == null) return null;
+    _history = _history.where((e) => e.keyId != keyId).toList();
+    await _prefs.setListenHistory(_history);
+    notifyListeners();
+    return removed;
+  }
+
+  /// Đặt lại một mục đã xoá (dùng cho "Hoàn tác").
+  Future<void> restoreListenEntry(ListenEntry entry) async {
+    if (_history.any((e) => e.keyId == entry.keyId)) return;
+    _history = [entry, ..._history].take(100).toList();
     await _prefs.setListenHistory(_history);
     notifyListeners();
   }

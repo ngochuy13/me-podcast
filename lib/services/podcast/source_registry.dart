@@ -9,10 +9,7 @@ class SourceRegistry {
   /// Nguồn mặc định — luôn có, chạy offline (feed demo nhúng sẵn).
   static const String defaultId = 'rss';
 
-  static final List<PodcastSource> all = [
-    rssSource,
-    rssSourceV2,
-  ];
+  static final List<PodcastSource> all = [rssSource, rssSourceV2];
 
   static PodcastSource byId(String id) {
     for (final s in all) {

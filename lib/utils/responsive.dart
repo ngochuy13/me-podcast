@@ -21,6 +21,18 @@ class Breakpoints {
   static bool isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= medium;
 
+  /// Số cột lưới kênh podcast theo bề rộng nội dung.
+  ///
+  /// Artwork podcast **vuông** (không dọc như bìa truyện) nên một ô hẹp vẫn
+  /// đọc được -> điện thoại để 2 cột thay vì 1, tận dụng bề ngang. Cap 5 để ô
+  /// không bé xíu trên màn siêu rộng.
+  static int podcastColumns(double width) {
+    if (width >= 1400) return 5;
+    if (width >= 1100) return 4;
+    if (width >= 820) return 3;
+    return 2;
+  }
+
   /// Số cột lưới truyện gợi ý theo bề rộng.
   static int storyColumns(double width) {
     if (width >= 1500) return 5;

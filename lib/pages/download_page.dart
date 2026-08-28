@@ -10,6 +10,7 @@ import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
 import '../services/prefs.dart';
+import '../utils/responsive.dart';
 import 'download/download_sections.dart';
 
 /// Tab "Tải xuống": tập đang tải + tập đã tải (phát/gỡ) + Sao lưu & Đồng bộ +
@@ -68,10 +69,9 @@ class _DownloadPageState extends State<DownloadPage> {
       final data = BackupService.decode(content);
       final restoreSettings = await askRestoreSettings(context);
       if (!mounted || restoreSettings == null) return; // huỷ
-      final report = BackupService(widget.prefs).import(
-        data,
-        restoreSettings: restoreSettings,
-      );
+      final report = BackupService(
+        widget.prefs,
+      ).import(data, restoreSettings: restoreSettings);
       // Sau khi trộn dữ liệu (BackupService ghi thẳng Prefs) -> nạp lại store
       // để thư viện + download service phản ánh dữ liệu mới.
       await widget.downloads.load();
@@ -110,22 +110,22 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 
   Future<bool?> _confirm(String title, String message) => showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Huỷ'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Xoá'),
-            ),
-          ],
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Huỷ'),
         ),
-      );
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Xoá'),
+        ),
+      ],
+    ),
+  );
 
   void _snack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -144,30 +144,33 @@ class _DownloadPageState extends State<DownloadPage> {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: downloads,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
-            DownloadingSection(service: downloads),
-            if (downloads.active.isNotEmpty) const SizedBox(height: 24),
-            DownloadedSection(
-              items: downloads.downloaded,
-              service: downloads,
-              player: widget.player,
-            ),
-            const SizedBox(height: 24),
-            BackupSection(
-              busy: _backupBusy,
-              onExport: _exportBackup,
-              onImport: _importBackup,
-            ),
-            const SizedBox(height: 24),
-            CleanupSection(
-              onClearImageCache: _clearImageCache,
-              onDeleteAll: downloads.downloaded.isEmpty ? null : _deleteAll,
-            ),
-          ],
+      body: ContentWidth(
+        maxWidth: 900,
+        child: ListenableBuilder(
+          listenable: downloads,
+          builder: (context, _) => ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              DownloadingSection(service: downloads),
+              if (downloads.active.isNotEmpty) const SizedBox(height: 24),
+              DownloadedSection(
+                items: downloads.downloaded,
+                service: downloads,
+                player: widget.player,
+              ),
+              const SizedBox(height: 24),
+              BackupSection(
+                busy: _backupBusy,
+                onExport: _exportBackup,
+                onImport: _importBackup,
+              ),
+              const SizedBox(height: 24),
+              CleanupSection(
+                onClearImageCache: _clearImageCache,
+                onDeleteAll: downloads.downloaded.isEmpty ? null : _deleteAll,
+              ),
+            ],
+          ),
         ),
       ),
     );
