@@ -41,6 +41,7 @@ class BackupService {
       'playbackSpeed': _prefs.playbackSpeed,
       'searchHistory': _prefs.searchHistory,
       'hiddenSources': _prefs.hiddenSources.toList()..sort(),
+      'hiddenSourcesAt': _prefs.hiddenSourcesAt,
       // Thư viện
       'savedChannels': _prefs.savedChannelIds,
       'savedEpisodes': _prefs.savedEpisodes.map((e) => e.toJson()).toList(),
@@ -82,13 +83,15 @@ class BackupService {
   ///
   /// Kênh/tập đã lưu + lịch sử nghe: trộn — vẫn giữ thứ có trên máy này, thêm
   /// cái máy kia chưa có. Cài đặt (nguồn, tốc độ, lịch sử tìm): chỉ áp dụng
-  /// nếu [restoreSettings].
-  ImportReport import(
+  /// nếu [restoreSettings]. Riêng **danh sách nguồn đã giấu** luôn được trộn:
+  /// feed chết là chết ở mọi máy.
+  Future<ImportReport> import(
     Map<String, dynamic> data, {
     bool restoreSettings = false,
-  }) {
+  }) async {
     var channelsAdded = 0;
     var savedAdded = 0;
+    var hiddenSources = 0;
 
     // Kênh đã lưu — trộn.
     final incomingChannels =
@@ -172,14 +175,26 @@ class BackupService {
       // Khoá thiếu (file của bản app cũ) thì giữ nguyên danh sách đang có.
       final hidden = data['hiddenSources'];
       if (hidden is List) {
-        _prefs.setHiddenSources(hidden.map((e) => e.toString()));
+        final rawAt = data['hiddenSourcesAt'];
+        _prefs.setHiddenSources(hidden.map((e) => e.toString()), {
+          if (rawAt is Map)
+            for (final e in rawAt.entries)
+              '${e.key}': int.tryParse('${e.value}') ?? 0,
+        });
       }
+    } else {
+      // Nguồn đã giấu đi theo file kể cả khi **không** lấy cài đặt: feed chết
+      // là chết ở mọi máy, còn tốc độ phát hay nguồn đang nghe thì mỗi máy một
+      // khác. Trộn theo dấu thời gian từng nguồn nên bỏ giấu ở máy này không bị
+      // file cũ của máy kia giấu lại.
+      hiddenSources = await _prefs.mergeHiddenSources(data);
     }
 
     return ImportReport(
       channelsAdded: channelsAdded,
       savedAdded: savedAdded,
       settingsRestored: restoreSettings,
+      hiddenSources: hiddenSources,
     );
   }
 }
@@ -189,10 +204,14 @@ class ImportReport {
   final int channelsAdded;
   final int savedAdded;
   final bool settingsRestored;
+
+  /// Số nguồn được giấu / hiện lại theo bản của máy kia.
+  final int hiddenSources;
   const ImportReport({
     required this.channelsAdded,
     required this.savedAdded,
     required this.settingsRestored,
+    this.hiddenSources = 0,
   });
 
   String get summary {

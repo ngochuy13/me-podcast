@@ -91,7 +91,7 @@ void main() {
       expect(data['hiddenSources'], [b.id]);
 
       final p2 = await _prefs();
-      BackupService(p2).import(data, restoreSettings: true);
+      await BackupService(p2).import(data, restoreSettings: true);
       expect(p2.hiddenSources, {b.id});
     });
 
@@ -99,8 +99,104 @@ void main() {
       final p = await _prefs();
       await p.setSource(a.id);
       await p.setSourceHidden(b.id, true);
-      BackupService(p).import({}, restoreSettings: true);
+      await BackupService(p).import({}, restoreSettings: true);
       expect(p.hiddenSources, {b.id});
+    });
+  });
+
+  /// Trộn theo dấu thời gian **từng nguồn** — chạy ở mọi lượt nhập file, kể cả
+  /// khi người dùng không tick "lấy cả cài đặt".
+  group('đồng bộ nguồn đã giấu', () {
+    /// Gói sao lưu như máy kia xuất ra.
+    Map<String, dynamic> pack(
+      List<String> ids, [
+      Map<String, int> at = const {},
+    ]) => {
+      'format': 'me-podcast',
+      'version': 1,
+      'hiddenSources': ids,
+      'hiddenSourcesAt': at,
+    };
+
+    test('xuất file có kèm dấu thời gian', () async {
+      final p = await _prefs();
+      await p.setSource(a.id);
+      await p.setSourceHidden(b.id, true);
+      final data =
+          jsonDecode(BackupService(p).exportJson()) as Map<String, dynamic>;
+      expect((data['hiddenSourcesAt'] as Map)[b.id], greaterThan(0));
+    });
+
+    test('nhận nguồn máy kia đã giấu dù không lấy cài đặt', () async {
+      // Feed chết là chết ở mọi máy — khác với tốc độ phát hay nguồn đang nghe.
+      final p = await _prefs();
+      await p.setSource(a.id);
+      final report = await BackupService(p).import(pack([b.id], {b.id: 100}));
+      expect(p.hiddenSources, {b.id});
+      expect(report.hiddenSources, 1);
+    });
+
+    test('hai máy giấu hai nguồn khác nhau thì giữ cả hai', () async {
+      final p = await _prefs();
+      await p.setSource(a.id);
+      await p.setSourceHidden(b.id, true);
+      // Nguồn máy kia giấu là một feed đã gỡ khỏi bản này — id lạ vẫn phải theo
+      // file sang, không thì lúc gỡ bản cập nhật ra là danh sách giấu mất sạch.
+      await BackupService(
+        p,
+      ).import(pack(['feed-cu-da-chet'], {'feed-cu-da-chet': 100}));
+      expect(p.hiddenSources, {b.id, 'feed-cu-da-chet'});
+    });
+
+    test('vừa hiện lại ở máy này thì file cũ không giấu lại được', () async {
+      // Đây là chỗ "trộn kiểu hợp hai tập" hỏng: máy kia vẫn đang giấu nguồn đó
+      // nên lượt sau nó giấu lại, người dùng không bao giờ bỏ giấu được.
+      final p = await _prefs();
+      await p.setSource(a.id);
+      await p.setSourceHidden(b.id, true);
+      final hiddenAt = p.hiddenSourcesAt[b.id]!;
+      await p.setSourceHidden(b.id, false);
+
+      await BackupService(p).import(pack([b.id], {b.id: hiddenAt}));
+      expect(p.hiddenSources, isEmpty);
+    });
+
+    test('máy kia ra tay sau thì máy kia thắng', () async {
+      final p = await _prefs();
+      await p.setSource(a.id);
+      await p.setSourceHidden(b.id, true);
+      await p.setSourceHidden(b.id, false);
+      final later = p.hiddenSourcesAt[b.id]! + 1000;
+
+      await BackupService(p).import(pack([b.id], {b.id: later}));
+      expect(p.hiddenSources, {b.id});
+    });
+
+    test('file của bản app cũ không lôi lại thứ vừa hiện lại', () async {
+      final p = await _prefs();
+      await p.setSource(a.id);
+      await p.setSourceHidden(b.id, true);
+      await p.setSourceHidden(b.id, false);
+      await BackupService(p).import(pack([b.id]));
+      expect(p.hiddenSources, isEmpty);
+    });
+
+    test('nhập lại đúng file đó thì không đổi gì thêm', () async {
+      final p = await _prefs();
+      await p.setSource(a.id);
+      final data = pack([b.id], {b.id: 100});
+      expect((await BackupService(p).import(data)).hiddenSources, 1);
+      expect((await BackupService(p).import(data)).hiddenSources, 0);
+      expect(p.hiddenSources, {b.id});
+    });
+
+    test('nhánh đè cũng đặt dấu cho lượt đồng bộ sau', () async {
+      // Không có dấu thì lượt "đè" thua ngay lượt nhập kế: file của máy kia còn
+      // giữ dấu cũ và sẽ kéo nguyên trạng thái cũ trở lại.
+      final p = await _prefs();
+      await p.setSource(a.id);
+      await BackupService(p).import(pack([b.id]), restoreSettings: true);
+      expect(p.hiddenSourcesAt[b.id], greaterThan(0));
     });
   });
 

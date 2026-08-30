@@ -29,9 +29,10 @@ class _SourcePageState extends State<SourcePage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  /// Bản trong bộ nhớ của danh sách nguồn đã giấu — đọc lại từ [Prefs] sau mỗi
-  /// lần đổi để hai bên không lệch nhau.
-  late Set<String> _hidden = widget.prefs.hiddenSources;
+  /// Đọc thẳng từ [Prefs] mỗi lần dựng, không giữ bản chép: một lượt nhập file
+  /// sao lưu có thể đổi danh sách này trong lúc màn Nguồn vẫn đang sống trong
+  /// tab, bản chép sẽ ở lại với dữ liệu cũ.
+  Set<String> get _hidden => widget.prefs.hiddenSources;
 
   /// Đang xem cả nguồn đã giấu (để hiện lại) hay không.
   bool _showHidden = false;
@@ -55,7 +56,7 @@ class _SourcePageState extends State<SourcePage> {
   Future<void> _setHidden(PodcastSource s, bool hidden) async {
     final changed = await widget.prefs.setSourceHidden(s.id, hidden);
     if (!changed || !mounted) return;
-    setState(() => _hidden = widget.prefs.hiddenSources);
+    setState(() {});
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

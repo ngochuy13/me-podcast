@@ -33,7 +33,7 @@ void main() {
 
     // Nhập vào một Prefs mới (mô phỏng máy khác).
     final p2 = await fakeDevice();
-    final report = BackupService(
+    final report = await BackupService(
       p2,
     ).import(decoded.cast<String, dynamic>(), restoreSettings: true);
     expect(p2.savedChannelIds, containsAll(['c1', 'c2']));
@@ -51,7 +51,7 @@ void main() {
     final data = BackupService(backup).exportJson();
     final decoded = jsonDecode(data) as Map<String, dynamic>;
 
-    final report = BackupService(p).import(decoded);
+    final report = await BackupService(p).import(decoded);
     expect(p.savedChannelIds, containsAll(['local', 'other']));
     expect(report.channelsAdded, 1);
   });

@@ -16,6 +16,7 @@ class Prefs {
   static const _kSource = 'podcast_source';
   static const _kSearchHistory = 'search_history';
   static const _kHiddenSources = 'hidden_sources';
+  static const _kHiddenSourcesAt = 'hidden_sources_at';
   static const _kPlaybackSpeed = 'playback_speed';
   static const _kResume =
       'resume_episode'; // {podcastId, episodeIndex, position}
@@ -63,16 +64,117 @@ class Prefs {
     if (hidden && id == sourceId) return false;
     final next = hiddenSources;
     if (hidden ? !next.add(id) : !next.remove(id)) return false;
-    await _sp.setStringList(_kHiddenSources, next.toList()..sort());
+    final stamps = hiddenSourcesAt;
+    // Dấu phải **luôn tiến**: bấm giấu rồi bấm hiện lại trong cùng một mili-giây
+    // (hoặc đồng hồ máy chạy lùi) mà hai dấu bằng nhau thì luật hoà "giấu
+    // thắng" sẽ nuốt mất lượt hiện lại.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final prev = stamps[id] ?? 0;
+    await _writeHidden(next, {...stamps, id: now > prev ? now : prev + 1});
     return true;
   }
 
-  /// Ghi đè danh sách giấu (dùng khi phục hồi sao lưu).
-  Future<void> setHiddenSources(Iterable<String> ids) => _sp.setStringList(
-    _kHiddenSources,
-    ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList()
-      ..sort(),
-  );
+  /// Lần cuối **máy này** đổi trạng thái giấu của từng nguồn (millis).
+  ///
+  /// Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu: không có dấu cho lượt hiện
+  /// lại thì máy kia (vẫn đang giấu nguồn đó) sẽ giấu lại ở lần nhập sau, và
+  /// người dùng không bao giờ bỏ giấu được.
+  Map<String, int> get hiddenSourcesAt {
+    final raw = _sp.getString(_kHiddenSourcesAt);
+    if (raw == null || raw.isEmpty) return const {};
+    final Object? parsed;
+    try {
+      parsed = jsonDecode(raw);
+    } on FormatException {
+      return const {}; // prefs hỏng -> coi như chưa có dấu, đừng làm sập app
+    }
+    if (parsed is! Map) return const {};
+    return {
+      for (final e in parsed.entries)
+        if (_stamp(e.value) > 0) '${e.key}': _stamp(e.value),
+    };
+  }
+
+  Future<void> _writeHidden(Set<String> ids, Map<String, int> stamps) async {
+    await _sp.setStringList(_kHiddenSources, ids.toList()..sort());
+    // Chỉ giữ dấu của id còn nghĩa lý: id đang giấu, hoặc id từng giấu rồi hiện
+    // lại (bia mộ — thứ giữ cho lượt hiện lại thắng máy kia).
+    await _sp.setString(
+      _kHiddenSourcesAt,
+      jsonEncode({
+        for (final id in (stamps.keys.toList()..sort()))
+          if (stamps[id]! > 0) id: stamps[id]!,
+      }),
+    );
+  }
+
+  /// Ghi đè danh sách giấu (dùng khi phục hồi sao lưu kèm cài đặt).
+  ///
+  /// Đóng dấu thời gian cho mọi id — không có dấu thì lần nhập/đồng bộ sau sẽ
+  /// lôi nguyên trạng thái cũ trở lại.
+  Future<void> setHiddenSources(
+    Iterable<String> ids, [
+    Map<String, int> stamps = const {},
+  ]) async {
+    final clean = ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _writeHidden(clean, {
+      for (final id in {...clean, ...hiddenSourcesAt.keys})
+        id: (stamps[id] ?? 0) > 0 ? stamps[id]! : now,
+    });
+  }
+
+  /// Trộn danh sách giấu từ gói sao lưu của máy khác. Trả về **số nguồn đổi
+  /// trạng thái**.
+  ///
+  /// Trộn theo dấu thời gian **từng id**, không phải cả danh sách: hai máy giấu
+  /// hai nguồn khác nhau thì giữ cả hai, còn giấu/hiện cùng một nguồn thì bên ra
+  /// tay sau thắng. Hoà (cả hai cùng chưa có dấu — file của bản app cũ) thì
+  /// *giấu* thắng: bên kia biết feed đã chết, máy này chỉ là chưa nghe tin.
+  Future<int> mergeHiddenSources(Map<String, dynamic> data) async {
+    final rawIds = data['hiddenSources'];
+    if (rawIds is! List) return 0;
+    final remote = rawIds
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    final rawAt = data['hiddenSourcesAt'];
+    final remoteAt = <String, int>{
+      if (rawAt is Map)
+        for (final e in rawAt.entries)
+          if (_stamp(e.value) > 0) '${e.key}': _stamp(e.value),
+    };
+
+    final local = hiddenSources;
+    final localAt = hiddenSourcesAt;
+    final ids = {...local, ...remote, ...localAt.keys, ...remoteAt.keys};
+
+    final merged = <String>{};
+    final mergedAt = <String, int>{};
+    var changed = 0;
+    for (final id in ids) {
+      final lAt = localAt[id] ?? 0;
+      final rAt = remoteAt[id] ?? 0;
+      final lHidden = local.contains(id);
+      final rHidden = remote.contains(id);
+      final takeRemote = rAt > lAt || (rAt == lAt && rHidden);
+      final hidden = takeRemote ? rHidden : lHidden;
+      if (hidden) merged.add(id);
+      final at = takeRemote ? rAt : lAt;
+      if (at > 0) mergedAt[id] = at;
+      if (hidden != lHidden) changed++;
+    }
+    if (changed == 0 && mergedAt.length == localAt.length) return 0;
+    await _writeHidden(merged, mergedAt);
+    return changed;
+  }
+
+  static int _stamp(Object? v) => switch (v) {
+    final int v => v,
+    final num v => v.toInt(),
+    final String v => int.tryParse(v) ?? 0,
+    _ => 0,
+  };
 
   /// Các nguồn hiện ra ở màn chọn nguồn. Nguồn đang dùng luôn có mặt kể cả khi
   /// nằm trong danh sách giấu — file sao lưu từ máy khác có thể giấu đúng nguồn

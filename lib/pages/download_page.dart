@@ -70,7 +70,7 @@ class _DownloadPageState extends State<DownloadPage> {
       final data = BackupService.decode(content);
       final restoreSettings = await askRestoreSettings(context);
       if (!mounted || restoreSettings == null) return; // huỷ
-      final report = BackupService(
+      final report = await BackupService(
         widget.prefs,
       ).import(data, restoreSettings: restoreSettings);
       // Sau khi trộn dữ liệu (BackupService ghi thẳng Prefs) -> nạp lại store

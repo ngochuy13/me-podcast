@@ -37,8 +37,11 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
   offline/lỗi CORS.
 - **Ẩn nguồn đã chết** — feed ngừng cập nhật thì bấm nút mắt ở tab Nguồn cho nó
   rời danh sách; thanh "Đang ẩn N nguồn" + **Xem** luôn còn đó để hiện lại, và
-  **không bao giờ ẩn được nguồn đang dùng**. Danh sách đã ẩn đi theo file sao
-  lưu.
+  **không bao giờ ẩn được nguồn đang dùng**. Danh sách đã ẩn **đi theo file sao
+  lưu kể cả khi không lấy cài đặt** (feed chết là chết ở mọi máy) và trộn theo
+  dấu thời gian riêng của từng nguồn: hai máy giấu hai feed khác nhau thì giữ cả
+  hai, còn giấu/hiện cùng một feed thì bên ra tay sau thắng — bỏ ẩn ở máy này
+  không bị file cũ của máy kia ẩn lại.
 
 ## 📱 Giao diện & mobile
 
@@ -112,7 +115,7 @@ cấu hình gì.
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 34 test
+flutter test        # 42 test
 ```
 
 Bao phủ: parser RSS, `LibraryStore` (tiến độ, tổng thời gian nghe, số tập đã
