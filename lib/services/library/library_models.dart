@@ -124,3 +124,49 @@ class SavedEpisode {
     ),
   );
 }
+
+/// Mốc "đã thấy tới đâu" của một kênh đã lưu.
+///
+/// App biết người dùng lưu kênh nào nhưng **không bao giờ tự biết kênh đã ra
+/// thêm tập** — phải đi hỏi lại nguồn rồi so với con số lần trước. [seen] là số
+/// tập lúc người dùng mở kênh ra lần gần nhất; [total] là số tập lần hỏi gần
+/// nhất thấy được.
+///
+/// [seen] `== 0` nghĩa là chưa có mốc: không mốc thì không bao giờ báo "tập
+/// mới" — báo bừa một lần là lần sau không ai tin cái huy hiệu nữa.
+class ChannelMark {
+  final int seen;
+  final int total;
+
+  /// Lần gần nhất đi hỏi nguồn — `null` là chưa hỏi lần nào.
+  final DateTime? checkedAt;
+
+  const ChannelMark({this.seen = 0, this.total = 0, this.checkedAt});
+
+  /// Số tập vừa ra thêm kể từ lần mở kênh gần nhất.
+  int get fresh {
+    if (seen <= 0) return 0;
+    return total <= seen ? 0 : total - seen;
+  }
+
+  ChannelMark copyWith({int? seen, int? total, DateTime? checkedAt}) =>
+      ChannelMark(
+        seen: seen ?? this.seen,
+        total: total ?? this.total,
+        checkedAt: checkedAt ?? this.checkedAt,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'seen': seen,
+    'total': total,
+    'at': checkedAt?.millisecondsSinceEpoch,
+  };
+
+  factory ChannelMark.fromJson(Map<String, dynamic> m) => ChannelMark(
+    seen: (m['seen'] as num?)?.toInt() ?? 0,
+    total: (m['total'] as num?)?.toInt() ?? 0,
+    checkedAt: m['at'] is num
+        ? DateTime.fromMillisecondsSinceEpoch((m['at'] as num).toInt())
+        : null,
+  );
+}

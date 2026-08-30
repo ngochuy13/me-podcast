@@ -31,8 +31,12 @@ class BackupService {
   }
 
   /// Đóng gói toàn bộ dữ liệu người dùng thành chuỗi JSON.
-  String exportJson() {
-    return jsonEncode({
+  String exportJson() => jsonEncode(export());
+
+  /// Đóng gói dữ liệu người dùng thành map — dạng thô cho luồng đồng bộ, vốn
+  /// mã hoá gói này chứ không ghi ra file.
+  Map<String, dynamic> export() {
+    return {
       'format': _format,
       'version': _version,
       'exportedAt': DateTime.now().toIso8601String(),
@@ -44,6 +48,9 @@ class BackupService {
       'hiddenSourcesAt': _prefs.hiddenSourcesAt,
       // Thư viện
       'savedChannels': _prefs.savedChannelIds,
+      'channelMarks': {
+        for (final e in _prefs.channelMarks.entries) e.key: e.value.toJson(),
+      },
       'savedEpisodes': _prefs.savedEpisodes.map((e) => e.toJson()).toList(),
       'listenHistory': _prefs.listenHistory.map((e) => e.toJson()).toList(),
       // Metadata tải xuống (chỉ đường dẫn lẫn tập — máy khác có thể chưa có file)
@@ -59,7 +66,7 @@ class BackupService {
             ).toJson(),
           )
           .toList(),
-    });
+    };
   }
 
   /// Giải mã + kiểm định dạng file sao lưu. Ném [BackupFormatException] nếu
@@ -91,6 +98,7 @@ class BackupService {
   }) async {
     var channelsAdded = 0;
     var savedAdded = 0;
+    var historyUpdated = 0;
     var hiddenSources = 0;
 
     // Kênh đã lưu — trộn.
@@ -104,6 +112,29 @@ class BackupService {
       }
     }
     _prefs.setSavedChannels(mergedChannels);
+
+    // Mốc "đã thấy tới đâu" của từng kênh — giữ mốc **cao hơn**, để máy này đã
+    // xem tới đâu thì sang máy kia không bị báo lại chỗ đã xem.
+    final incomingMarks = data['channelMarks'];
+    if (incomingMarks is Map) {
+      final merged = <String, ChannelMark>{..._prefs.channelMarks};
+      for (final e in incomingMarks.entries) {
+        if (e.value is! Map) continue;
+        final id = '${e.key}';
+        final mark = ChannelMark.fromJson(
+          (e.value as Map).cast<String, dynamic>(),
+        );
+        final own = merged[id];
+        merged[id] = own == null
+            ? mark
+            : ChannelMark(
+                seen: own.seen > mark.seen ? own.seen : mark.seen,
+                total: own.total > mark.total ? own.total : mark.total,
+                checkedAt: own.checkedAt,
+              );
+      }
+      await _prefs.setChannelMarks(merged);
+    }
 
     // Tập đã lưu — trộn theo episodeId.
     final incomingEpisodes =
@@ -135,7 +166,10 @@ class BackupService {
     };
     for (final e in incomingHistory) {
       final cur = byKey[e.keyId];
-      if (cur == null || e.updatedAt.isAfter(cur.updatedAt)) byKey[e.keyId] = e;
+      if (cur == null || e.updatedAt.isAfter(cur.updatedAt)) {
+        byKey[e.keyId] = e;
+        historyUpdated++;
+      }
     }
     final mergedHistory = byKey.values.toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -193,6 +227,7 @@ class BackupService {
     return ImportReport(
       channelsAdded: channelsAdded,
       savedAdded: savedAdded,
+      historyUpdated: historyUpdated,
       settingsRestored: restoreSettings,
       hiddenSources: hiddenSources,
     );
@@ -203,6 +238,10 @@ class BackupService {
 class ImportReport {
   final int channelsAdded;
   final int savedAdded;
+
+  /// Số mục lịch sử nghe được đẩy tiến (máy kia nghe xa hơn).
+  final int historyUpdated;
+
   final bool settingsRestored;
 
   /// Số nguồn được giấu / hiện lại theo bản của máy kia.
@@ -210,14 +249,26 @@ class ImportReport {
   const ImportReport({
     required this.channelsAdded,
     required this.savedAdded,
+    this.historyUpdated = 0,
     required this.settingsRestored,
     this.hiddenSources = 0,
   });
+
+  /// Không có gì đổi trên máy này — dùng để đồng bộ biết khi nào nên im lặng
+  /// thay vì khoe một câu tóm tắt toàn số 0.
+  bool get isEmpty =>
+      channelsAdded == 0 &&
+      savedAdded == 0 &&
+      historyUpdated == 0 &&
+      !settingsRestored &&
+      hiddenSources == 0;
 
   String get summary {
     final parts = <String>[
       'Đã nhập: $channelsAdded kênh, $savedAdded tập đã lưu.',
     ];
+    if (historyUpdated > 0) parts.add('$historyUpdated mục nghe dở.');
+    if (hiddenSources > 0) parts.add('$hiddenSources nguồn đã ẩn.');
     if (settingsRestored) parts.add('Đã lấy cài đặt.');
     return parts.join(' ');
   }

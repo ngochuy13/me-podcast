@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/podcast.dart';
 import '../services/library/library_models.dart';
 import '../services/library/library_store.dart';
+import '../services/new_episodes.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
 import '../theme/tokens.dart';
@@ -54,6 +55,13 @@ class _ListeningPageState extends State<ListeningPage> {
 
   bool _loadingChannels = false;
 
+  /// Lượt soát tập mới cho các kênh **đã nạp rồi** — kênh chưa nạp thì chính
+  /// [_syncChannels] đã là lượt hỏi, không cần hỏi thêm lần nữa.
+  late final NewEpisodeChecker _checker = NewEpisodeChecker(
+    store: widget.library,
+    probe: (id) async => (await widget.backend.fetchPodcast(id)).episodeCount,
+  );
+
   /// Lọc trong thư viện. Chỉ hiện ô tìm khi đã đủ nhiều mục để cuộn mỏi tay.
   static const int _searchThreshold = 8;
   final TextEditingController _searchController = TextEditingController();
@@ -65,7 +73,18 @@ class _ListeningPageState extends State<ListeningPage> {
     // Mở lại tab -> cập nhật lại trạng thái đang nghe.
     widget.refreshTrigger.addListener(_onRefresh);
     widget.library.addListener(_onLibraryChanged);
-    _syncChannels();
+    _syncChannels().then((_) => _checkNewEpisodes());
+  }
+
+  /// Đi hỏi nguồn xem kênh nào ra thêm tập. Chạy ngầm và nuốt lỗi: không soát
+  /// được thì màn hình vẫn y nguyên, người dùng không mất gì. Bộ soát tự siết
+  /// TTL nên gọi thoải mái mỗi lần mở tab.
+  ///
+  /// Không cần `setState`: kho bắn thông báo sau mỗi lượt ghi và thân trang nằm
+  /// trong `ListenableBuilder` nghe chính nó.
+  Future<void> _checkNewEpisodes() async {
+    if (!mounted) return;
+    await _checker.run();
   }
 
   @override
@@ -97,11 +116,16 @@ class _ListeningPageState extends State<ListeningPage> {
     // lo phần cập nhật rồi).
     if (ids.isEmpty) return;
     setState(() => _loadingChannels = true);
+    // Chính lượt nạp này là lượt hỏi nguồn: giữ số tập lại, nhưng **ghi sau khi
+    // nạp xong hết**. Ghi giữa chừng là kho bắn thông báo -> `_onLibraryChanged`
+    // gọi lại `_syncChannels` và mấy id còn lại bị kéo hai lần.
+    final totals = <String, int>{};
     for (final id in ids) {
       try {
         final p = await widget.backend.fetchPodcast(id);
         if (!mounted) return;
         _channels[id] = p;
+        totals[id] = p.episodeCount;
       } catch (_) {
         if (!mounted) return;
         _failed.add(id);
@@ -109,6 +133,10 @@ class _ListeningPageState extends State<ListeningPage> {
     }
     if (!mounted) return;
     setState(() => _loadingChannels = false);
+    for (final e in totals.entries) {
+      await widget.library.noteChannelTotal(e.key, e.value);
+      if (!mounted) return;
+    }
   }
 
   void _retryChannel(String id) {
@@ -415,6 +443,7 @@ class _SavedChannelTile extends StatelessWidget {
       if (p.episodeCount > 0) '${p.episodeCount} tập',
       if (p.author.isNotEmpty) p.author,
     ].join(' · ');
+    final fresh = library.freshEpisodesOf(p.id);
     return Dismissible(
       key: ValueKey('channel:${p.id}'),
       background: _dismissBackground(context, fromLeft: true),
@@ -425,12 +454,32 @@ class _SavedChannelTile extends StatelessWidget {
       },
       child: Semantics(
         button: true,
-        label: ['Kênh ${p.name}', if (meta.isNotEmpty) meta].join(', '),
+        // Huy hiệu là thứ vô hình với trình đọc màn hình nếu không nói ra —
+        // dòng này đã `excludeSemantics` nên phải gộp vào chính câu mô tả.
+        label: [
+          'Kênh ${p.name}',
+          if (fresh > 0) '$fresh tập mới',
+          if (meta.isNotEmpty) meta,
+        ].join(', '),
         excludeSemantics: true,
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Artwork(url: p.artwork.url, size: 48),
-          title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (fresh > 0) ...[
+                const SizedBox(width: AppSpace.tight),
+                _FreshPill(count: fresh),
+              ],
+            ],
+          ),
           subtitle: meta.isEmpty
               ? null
               : Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -443,16 +492,22 @@ class _SavedChannelTile extends StatelessWidget {
               onRemoved();
             },
           ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => DetailPage(
-                podcast: p,
-                backend: backend,
-                player: player,
-                library: library,
+          onTap: () {
+            // Mở kênh ra là đã nhìn thấy chỗ mới — tắt huy hiệu ngay, không đợi
+            // nghe xong tập. Huy hiệu đỏ mãi sau khi đã xem thì lần sau không
+            // ai tin nó.
+            library.markChannelSeen(p.id);
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DetailPage(
+                  podcast: p,
+                  backend: backend,
+                  player: player,
+                  library: library,
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -597,6 +652,32 @@ class _EmptyLibrary extends StatelessWidget {
               icon: const Icon(Icons.explore_outlined),
               label: const Text('Khám phá kênh'),
             ),
+    );
+  }
+}
+
+/// Viên "N tập mới" — thứ duy nhất trong dòng dùng màu nền đặc, vì nó là lý do
+/// người dùng mở lại tab này.
+class _FreshPill extends StatelessWidget {
+  final int count;
+  const _FreshPill({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$count tập mới',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

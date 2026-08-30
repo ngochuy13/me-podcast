@@ -6,6 +6,7 @@ import 'library/downloaded_episode.dart';
 import 'library/library_models.dart';
 import 'podcast/podcast_source.dart';
 import 'podcast/source_registry.dart';
+import 'sync/sync_store.dart';
 
 /// Lưu/đọc tuỳ chọn người dùng qua [SharedPreferences].
 class Prefs {
@@ -24,9 +25,18 @@ class Prefs {
   // Thư viện — chuỗi JSON của mảng.
   static const _kSavedChannels = 'saved_channels'; // [podcastId]
   static const _kSavedEpisodes = 'saved_episodes'; // [SavedEpisode]
+  static const _kChannelMarks = 'channel_marks'; // {podcastId: ChannelMark}
   static const _kListenHistory = 'listen_history'; // [ListenEntry]
   static const _kDownloadedEpisodes =
       'downloaded_episodes'; // [DownloadedEpisode]
+
+
+  // ----- Đồng bộ nhiều máy -----
+  //
+  // Chỉ giữ *trạng thái* đồng bộ (mã, phiên, lần chạy cuối). Dữ liệu đem đồng
+  // bộ vẫn là các kho ở trên, gói lại bởi `BackupService`.
+
+  late final SyncStore sync = SyncStore(_sp);
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -257,6 +267,29 @@ class Prefs {
   Future<void> setSavedEpisodes(List<SavedEpisode> list) => _sp.setString(
     _kSavedEpisodes,
     jsonEncode(list.map((e) => e.toJson()).toList()),
+  );
+
+  /// Mốc "đã thấy tới đâu" của từng kênh đã lưu — nền của huy hiệu "N tập mới".
+  Map<String, ChannelMark> get channelMarks {
+    final raw = _sp.getString(_kChannelMarks);
+    if (raw == null) return {};
+    try {
+      final map = jsonDecode(raw) as Map;
+      return {
+        for (final e in map.entries)
+          if (e.value is Map)
+            '${e.key}': ChannelMark.fromJson(
+              (e.value as Map).cast<String, dynamic>(),
+            ),
+      };
+    } catch (_) {
+      return {}; // dữ liệu hỏng -> bỏ, dựng lại mốc từ lượt hỏi sau
+    }
+  }
+
+  Future<void> setChannelMarks(Map<String, ChannelMark> marks) => _sp.setString(
+    _kChannelMarks,
+    jsonEncode({for (final e in marks.entries) e.key: e.value.toJson()}),
   );
 
   List<ListenEntry> get listenHistory {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/podcast/podcast_source.dart';
 import '../services/podcast/source_registry.dart';
 import '../services/prefs.dart';
+import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
@@ -55,7 +56,10 @@ class _SourcePageState extends State<SourcePage> {
   /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
   Future<void> _setHidden(PodcastSource s, bool hidden) async {
     final changed = await widget.prefs.setSourceHidden(s.id, hidden);
-    if (!changed || !mounted) return;
+    if (!changed) return;
+    // Nguồn chết là chết ở mọi máy -> đẩy danh sách ẩn sang máy khác.
+    SyncService.instance.schedule();
+    if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

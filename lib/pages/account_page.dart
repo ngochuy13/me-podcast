@@ -6,6 +6,7 @@ import '../utils/format.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/status_views.dart';
+import '../widgets/sync_section.dart';
 import 'account/profile_header.dart';
 import 'account/stat_row.dart';
 
@@ -63,6 +64,13 @@ class _Profile extends StatelessWidget {
       ),
       children: [
         const ProfileHeader(),
+        const SizedBox(height: AppSpace.loose),
+        // Đặt trên cả thống kê và nằm ngoài nhánh "thư viện rỗng": máy vừa cài
+        // xong đúng là máy cần gõ mã đồng bộ nhất, giấu nó sau một màn trống là
+        // người dùng phải nghe lại từ đầu.
+        GlassCard(
+          child: SyncSection(onChanged: library.reloadFromPrefs),
+        ),
         const SizedBox(height: AppSpace.loose),
         // Thư viện rỗng: bảng bốn số 0 không nói lên điều gì, chỉ làm màn hình
         // trông như hỏng. Đưa thẳng một lối đi tiếp thay vì bảng trống.

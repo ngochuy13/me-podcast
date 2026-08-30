@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../prefs.dart';
+import '../sync/sync_service.dart';
 import 'library_models.dart';
 
 /// Thư viện người dùng: kênh/tập đã lưu + lịch sử "đang nghe".
@@ -15,6 +16,7 @@ class LibraryStore extends ChangeNotifier {
     _savedChannelIds = _prefs.savedChannelIds;
     _savedEpisodes = _prefs.savedEpisodes;
     _history = _prefs.listenHistory;
+    _channelMarks = _prefs.channelMarks;
   }
 
   factory LibraryStore.instance(Prefs prefs) => LibraryStore(prefs);
@@ -24,6 +26,7 @@ class LibraryStore extends ChangeNotifier {
   late List<String> _savedChannelIds;
   late List<SavedEpisode> _savedEpisodes;
   late List<ListenEntry> _history;
+  late Map<String, ChannelMark> _channelMarks;
 
   // ----- Đã lưu -----
 
@@ -37,11 +40,125 @@ class LibraryStore extends ChangeNotifier {
       _savedChannelIds = _savedChannelIds
           .where((id) => id != podcast.id)
           .toList();
+      // Bỏ lưu thì bỏ luôn mốc: lưu lại kênh đó sau nửa năm mà giữ mốc cũ là
+      // huy hiệu "300 tập mới" — con số đúng về số học nhưng vô nghĩa với người
+      // vừa quay lại.
+      if (_channelMarks.remove(podcast.id) != null) {
+        await _prefs.setChannelMarks(_channelMarks);
+      }
     } else {
       _savedChannelIds = [podcast.id, ..._savedChannelIds];
+      // Lưu kênh **lúc đang nhìn thấy nó**: chốt luôn mốc ở số tập hiện có, để
+      // lượt soát sau chỉ báo phần ra thêm kể từ giây phút này.
+      if (podcast.episodeCount > 0 && !_channelMarks.containsKey(podcast.id)) {
+        _channelMarks = {
+          ..._channelMarks,
+          podcast.id: ChannelMark(
+            seen: podcast.episodeCount,
+            total: podcast.episodeCount,
+            checkedAt: DateTime.now(),
+          ),
+        };
+        await _prefs.setChannelMarks(_channelMarks);
+      }
     }
     await _prefs.setSavedChannels(_savedChannelIds);
     notifyListeners();
+    _scheduleSync();
+  }
+
+  /// Hẹn đẩy thư viện lên cho máy khác (gom 25 giây, im lặng nếu chưa bật).
+  ///
+  /// Đặt ở kho chứ không rải khắp UI: đây là **đường ghi duy nhất** của thư
+  /// viện, mỗi nút bấm ngoài kia rồi cũng chạy qua đây.
+  ///
+  /// Không gọi từ [noteChannelTotal]: số tập nguồn đang có là kết quả lượt hỏi
+  /// riêng của từng máy, nửa tiếng một lần — đẩy nó lên chỉ tốn hạn mức ghi mà
+  /// máy kia vẫn tự hỏi lấy.
+  void _scheduleSync() => SyncService.instance.schedule();
+
+  // ----- Tập mới của kênh đã lưu -----
+
+  /// Số tập vừa ra thêm của một kênh kể từ lần người dùng mở nó ra.
+  int freshEpisodesOf(String podcastId) => _channelMarks[podcastId]?.fresh ?? 0;
+
+  /// Số kênh đang có tập mới — con số trên chấm đỏ tab "Đang nghe".
+  int get freshCount =>
+      _savedChannelIds.where((id) => freshEpisodesOf(id) > 0).length;
+
+  /// Các kênh đáng đi hỏi nguồn xem đã ra tập mới chưa — bỏ kênh vừa hỏi cách
+  /// đây chưa quá [ttl].
+  ///
+  /// Thư viện có thể có hàng chục kênh trên nhiều nguồn: hỏi hết mỗi lần mở tab
+  /// là tự đánh sập mình. [limit] + [ttl] giữ mỗi lượt soát ở mức vài chục
+  /// request cách nhau nửa tiếng.
+  List<String> dueForCheck({
+    required Duration ttl,
+    int limit = 20,
+    DateTime? now,
+  }) {
+    final at = now ?? DateTime.now();
+    final out = <String>[];
+    for (final id in _savedChannelIds) {
+      if (out.length >= limit) break;
+      if (id.isEmpty) continue;
+      final checked = _channelMarks[id]?.checkedAt;
+      if (checked != null && at.difference(checked) < ttl) continue;
+      out.add(id);
+    }
+    return out;
+  }
+
+  /// Ghi kết quả một lượt hỏi nguồn: đóng dấu giờ hỏi + cập nhật số tập của
+  /// kênh. Trả `true` khi kênh **vừa có thêm tập** so với mốc đã thấy.
+  ///
+  /// [total] `<= 0` là hỏi hụt (feed lỗi, kênh bị gỡ): vẫn đóng dấu giờ để lượt
+  /// sau lùi lại, nhưng không đụng số liệu — feed chết mà cứ hỏi lại mỗi lần mở
+  /// tab thì lượt soát nào cũng phải chờ nó.
+  Future<bool> noteChannelTotal(
+    String podcastId,
+    int total, {
+    DateTime? now,
+  }) async {
+    if (podcastId.isEmpty) return false;
+    final at = now ?? DateTime.now();
+    final old = _channelMarks[podcastId] ?? const ChannelMark();
+    if (total <= 0) {
+      _channelMarks = {
+        ..._channelMarks,
+        podcastId: old.copyWith(checkedAt: at),
+      };
+      await _prefs.setChannelMarks(_channelMarks);
+      notifyListeners();
+      return false;
+    }
+    // Lần đầu biết số tập thì lấy làm mốc rồi im: không mốc mà báo thì hoá ra
+    // báo cả những tập vốn nằm đó từ trước.
+    final seen = old.seen <= 0 ? total : old.seen;
+    _channelMarks = {
+      ..._channelMarks,
+      podcastId: ChannelMark(seen: seen, total: total, checkedAt: at),
+    };
+    await _prefs.setChannelMarks(_channelMarks);
+    notifyListeners();
+    return total > seen;
+  }
+
+  /// Đánh dấu đã xem hết chỗ mới của một kênh — mốc "đã thấy" nhảy lên bằng số
+  /// tập đang biết.
+  ///
+  /// Gọi khi người dùng **mở kênh ra**, không đợi nghe xong tập: đã nhìn thấy
+  /// danh sách tập rồi mà huy hiệu vẫn đỏ thì lần sau không ai tin nó.
+  Future<void> markChannelSeen(String podcastId) async {
+    final old = _channelMarks[podcastId];
+    if (old == null || old.total <= 0 || old.seen >= old.total) return;
+    _channelMarks = {
+      ..._channelMarks,
+      podcastId: old.copyWith(seen: old.total),
+    };
+    await _prefs.setChannelMarks(_channelMarks);
+    notifyListeners();
+    _scheduleSync();
   }
 
   bool isEpisodeSaved(String episodeId) =>
@@ -69,6 +186,7 @@ class LibraryStore extends ChangeNotifier {
     }
     await _prefs.setSavedEpisodes(_savedEpisodes);
     notifyListeners();
+    _scheduleSync();
   }
 
   // ----- Lịch sử đang nghe -----
@@ -153,6 +271,7 @@ class LibraryStore extends ChangeNotifier {
     _history = [entry, ...rest].take(100).toList();
     await _prefs.setListenHistory(_history);
     notifyListeners();
+    _scheduleSync();
   }
 
   /// Bỏ **một** mục khỏi "Nghe tiếp" — trả lại bản ghi vừa xoá để nơi gọi dựng
@@ -164,6 +283,7 @@ class LibraryStore extends ChangeNotifier {
     _history = _history.where((e) => e.keyId != keyId).toList();
     await _prefs.setListenHistory(_history);
     notifyListeners();
+    _scheduleSync();
     return removed;
   }
 
@@ -173,6 +293,7 @@ class LibraryStore extends ChangeNotifier {
     _history = [entry, ..._history].take(100).toList();
     await _prefs.setListenHistory(_history);
     notifyListeners();
+    _scheduleSync();
   }
 
   /// Xoá toàn bộ lịch sử đang nghe (hành động rõ ràng của người dùng).
@@ -180,6 +301,7 @@ class LibraryStore extends ChangeNotifier {
     _history = [];
     await _prefs.setListenHistory(_history);
     notifyListeners();
+    _scheduleSync();
   }
 
   /// Nạp lại toàn bộ dữ liệu từ [Prefs] — dùng sau khi nhập file sao lưu
@@ -188,6 +310,7 @@ class LibraryStore extends ChangeNotifier {
     _savedChannelIds = _prefs.savedChannelIds;
     _savedEpisodes = _prefs.savedEpisodes;
     _history = _prefs.listenHistory;
+    _channelMarks = _prefs.channelMarks;
     notifyListeners();
   }
 }

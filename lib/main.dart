@@ -14,6 +14,7 @@ import 'services/podcast/podcast_source.dart';
 import 'services/podcast_backend.dart';
 import 'services/podcast/source_registry.dart';
 import 'services/prefs.dart';
+import 'services/sync/sync_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive.dart';
 
@@ -45,7 +46,8 @@ class MePodcastApp extends StatefulWidget {
   State<MePodcastApp> createState() => _MePodcastAppState();
 }
 
-class _MePodcastAppState extends State<MePodcastApp> {
+class _MePodcastAppState extends State<MePodcastApp>
+    with WidgetsBindingObserver {
   Prefs? _prefs;
   AudioPlayerController? _player;
   LibraryStore? _library;
@@ -60,7 +62,30 @@ class _MePodcastAppState extends State<MePodcastApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bootstrap();
+  }
+
+  /// App quay lại foreground -> kéo về xem máy khác đã nghe tới đâu.
+  ///
+  /// Đây là nửa còn thiếu của đồng bộ: nửa "đẩy" đã có hẹn giờ sau mỗi lần ghi
+  /// thư viện, nhưng lúc đó máy này đang là máy đang nghe. Cái người dùng thực
+  /// sự thấy là mở app lên và tập đã ở đúng phút vừa nghe dở trên máy kia.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _pullSync();
+  }
+
+  void _pullSync() {
+    if (!SyncService.instance.enabled) return;
+    SyncService.instance
+        .syncNow()
+        .then((r) {
+          // Kéo về được gì thì kho phải nạp lại — BackupService ghi thẳng vào
+          // Prefs nên state trong bộ nhớ đang là ảnh cũ.
+          if (!r.pulled.isEmpty) _library?.reloadFromPrefs();
+        })
+        .catchError((_) => SyncResult.nothing);
   }
 
   Future<void> _bootstrap() async {
@@ -70,6 +95,10 @@ class _MePodcastAppState extends State<MePodcastApp> {
     final downloads = DownloadService.instance(prefs);
     await downloads.load();
     if (!mounted) return;
+    SyncService.instance.configure(prefs: prefs);
+    // Một lượt lúc mở app: đây là lúc dễ lệch nhất (máy khác nghe trong khi máy
+    // này đang tắt). Chạy nền, hỏng thì thôi — nút "Đồng bộ ngay" trong tab
+    // "Tài khoản" sẽ báo lỗi tử tế.
     setState(() {
       _prefs = prefs;
       _library = library;
@@ -102,6 +131,7 @@ class _MePodcastAppState extends State<MePodcastApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _player?.dispose();
     _library?.dispose();
     _downloads?.dispose();
@@ -204,6 +234,9 @@ class _RootShellState extends State<RootShell> {
   /// Tab "Đang nghe" mở lại thì revalidate ngầm để thấy tập vừa phát/đọc mới.
   final ValueNotifier<int> _listeningRefresh = ValueNotifier(0);
 
+  /// Vị trí tab "Đang nghe" — chỗ treo chấm đỏ báo có tập mới.
+  static const int _listeningTab = 1;
+
   static const _destinations = [
     (icon: Icons.home_outlined, active: Icons.home, label: 'Mới'),
     (
@@ -263,7 +296,28 @@ class _RootShellState extends State<RootShell> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    // Thư viện bị ghi từ nhiều phía (lưu kênh, trộn sao lưu, lượt soát tập mới)
+    // — nghe thẳng kho thay vì đoán lúc nào cần vẽ lại chấm đỏ.
+    widget.library.addListener(_onLibraryChanged);
+  }
+
+  void _onLibraryChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Bọc icon tab "Đang nghe" bằng chấm đỏ đếm số kênh vừa ra tập mới. Các tab
+  /// khác trả về icon trần.
+  Widget _icon(int i, IconData icon) {
+    final count = i == _listeningTab ? widget.library.freshCount : 0;
+    if (count <= 0) return Icon(icon);
+    return Badge.count(count: count, child: Icon(icon));
+  }
+
+  @override
   void dispose() {
+    widget.library.removeListener(_onLibraryChanged);
     _listeningRefresh.dispose();
     backend.clearCache();
     super.dispose();
@@ -328,11 +382,11 @@ class _RootShellState extends State<RootShell> {
                 child: AppLogo(size: 40, showText: extended),
               ),
               destinations: [
-                for (final d in _destinations)
+                for (var i = 0; i < _destinations.length; i++)
                   NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.active),
-                    label: Text(d.label),
+                    icon: _icon(i, _destinations[i].icon),
+                    selectedIcon: _icon(i, _destinations[i].active),
+                    label: Text(_destinations[i].label),
                   ),
               ],
             ),
@@ -362,11 +416,11 @@ class _RootShellState extends State<RootShell> {
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: [
-          for (final d in _destinations)
+          for (var i = 0; i < _destinations.length; i++)
             NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.active),
-              label: d.label,
+              icon: _icon(i, _destinations[i].icon),
+              selectedIcon: _icon(i, _destinations[i].active),
+              label: _destinations[i].label,
             ),
         ],
       ),
