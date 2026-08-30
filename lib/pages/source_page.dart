@@ -6,6 +6,7 @@ import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/status_views.dart';
 
 /// Tab "Nguồn podcast": chọn nguồn — liệt kê thẳng từ [SourceRegistry], thêm
 /// nguồn mới là tự hiện ở đây. Mô phỏng đúng bản me-truyen-chu.
@@ -28,6 +29,13 @@ class _SourcePageState extends State<SourcePage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
+  /// Bản trong bộ nhớ của danh sách nguồn đã giấu — đọc lại từ [Prefs] sau mỗi
+  /// lần đổi để hai bên không lệch nhau.
+  late Set<String> _hidden = widget.prefs.hiddenSources;
+
+  /// Đang xem cả nguồn đã giấu (để hiện lại) hay không.
+  bool _showHidden = false;
+
   @override
   void dispose() {
     _search.dispose();
@@ -35,6 +43,33 @@ class _SourcePageState extends State<SourcePage> {
   }
 
   void _switchSource(PodcastSource s) => widget.onSwitch(s);
+
+  /// Nguồn **đang dùng** không bao giờ tính là đã giấu: file sao lưu từ máy
+  /// khác có thể giấu đúng nguồn máy này đang chạy, giấu nốt nó khỏi danh sách
+  /// thì không còn dòng nào sáng lên để biết mình đang ở nguồn nào.
+  bool _isHidden(PodcastSource s) =>
+      s.id != widget.current.id && _hidden.contains(s.id);
+
+  /// Giấu / hiện lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm nút mắt
+  /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
+  Future<void> _setHidden(PodcastSource s, bool hidden) async {
+    final changed = await widget.prefs.setSourceHidden(s.id, hidden);
+    if (!changed || !mounted) return;
+    setState(() => _hidden = widget.prefs.hiddenSources);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            hidden ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.',
+          ),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => _setHidden(s, !hidden),
+          ),
+        ),
+      );
+  }
 
   bool _matches(PodcastSource s) {
     if (_query.isEmpty) return true;
@@ -46,9 +81,10 @@ class _SourcePageState extends State<SourcePage> {
 
   @override
   Widget build(BuildContext context) {
+    final hiddenCount = SourceRegistry.all.where(_isHidden).length;
     final sources = [
       for (final s in SourceRegistry.all)
-        if (_matches(s)) s,
+        if (_matches(s) && (_showHidden || !_isHidden(s))) s,
     ];
     final palette = context.palette;
     return Scaffold(
@@ -85,13 +121,60 @@ class _SourcePageState extends State<SourcePage> {
                 ),
               ),
             ),
+            if (hiddenCount > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.loose,
+                  0,
+                  AppSpace.normal,
+                  AppSpace.normal,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.visibility_off_outlined,
+                      size: 16,
+                      color: palette.textFaint,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Đang ẩn $hiddenCount nguồn',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _showHidden = !_showHidden),
+                      child: Text(_showHidden ? 'Thu lại' : 'Xem'),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: sources.isEmpty
-                  ? Center(
-                      child: Text(
-                        'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
-                        style: TextStyle(color: palette.textFaint),
-                      ),
+                  ? EmptyView(
+                      icon: Icons.filter_alt_off_outlined,
+                      message: 'Không có nguồn nào khớp.',
+                      hint: hiddenCount > 0 && !_showHidden
+                          ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
+                          : 'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
+                      action: hiddenCount > 0 && !_showHidden
+                          ? FilledButton.tonalIcon(
+                              onPressed: () =>
+                                  setState(() => _showHidden = true),
+                              icon: const Icon(Icons.visibility_outlined),
+                              label: const Text('Xem nguồn đã ẩn'),
+                            )
+                          : TextButton(
+                              onPressed: () {
+                                _search.clear();
+                                setState(() => _query = '');
+                              },
+                              child: const Text('Xoá bộ lọc'),
+                            ),
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(
@@ -105,7 +188,16 @@ class _SourcePageState extends State<SourcePage> {
                           _SourceTile(
                             source: sources[i],
                             selected: sources[i].id == widget.current.id,
+                            hidden: _isHidden(sources[i]),
                             onTap: () => _switchSource(sources[i]),
+                            // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
+                            // hết đường quay lại đổi nguồn khác.
+                            onToggleHidden: sources[i].id == widget.current.id
+                                ? null
+                                : () => _setHidden(
+                                    sources[i],
+                                    !_isHidden(sources[i]),
+                                  ),
                           ),
                           if (i != sources.length - 1)
                             const SizedBox(height: 8),
@@ -123,91 +215,124 @@ class _SourcePageState extends State<SourcePage> {
 class _SourceTile extends StatelessWidget {
   final PodcastSource source;
   final bool selected;
+
+  /// Đang bị giấu — chỉ hiện khi người dùng bấm "Xem", để hiện lại.
+  final bool hidden;
   final VoidCallback onTap;
+
+  /// `null` = không cho giấu (nguồn đang dùng).
+  final VoidCallback? onToggleHidden;
   const _SourceTile({
     required this.source,
     required this.selected,
+    required this.hidden,
     required this.onTap,
+    required this.onToggleHidden,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final theme = Theme.of(context);
-    return GlassCard(
-      style: selected ? GlassCardStyle.hero : GlassCardStyle.card,
-      padding: AppSpace.rowPadding,
-      onTap: selected ? null : onTap,
-      child: Row(
-        children: [
-          Icon(
-            selected
-                ? Icons.radio_button_checked
-                : Icons.radio_button_unchecked,
-            color: selected ? palette.accentOnSurface : palette.textFaint,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpace.normal + 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
+    return Opacity(
+      // Nguồn đã giấu vẫn đọc được nhưng phải nhìn ra ngay là khác nhóm.
+      opacity: hidden ? 0.6 : 1,
+      child: GlassCard(
+        style: selected ? GlassCardStyle.hero : GlassCardStyle.card,
+        padding: AppSpace.rowPadding,
+        // Đã giấu thì chọn thẳng cũng vô nghĩa — hiện lại trước đã, nút mắt
+        // ngay bên phải.
+        onTap: selected || hidden ? null : onTap,
+        child: Row(
+          children: [
+            Icon(
+              hidden
+                  ? Icons.visibility_off_outlined
+                  : selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              color: selected ? palette.accentOnSurface : palette.textFaint,
+              size: 20,
+            ),
+            const SizedBox(width: AppSpace.normal + 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          source.label,
+                          style: theme.textTheme.titleSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Semantics(
+                        label: source.capabilities.search
+                            ? 'Có tìm kiếm'
+                            : 'Không tìm kiếm',
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Tooltip(
+                            message: source.capabilities.search
+                                ? 'Có tìm kiếm'
+                                : 'Không tìm kiếm',
+                            child: Icon(
+                              source.capabilities.search
+                                  ? Icons.search_rounded
+                                  : Icons.search_off_rounded,
+                              size: 14,
+                              color: palette.textFaint,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (source.description.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        source.label,
-                        style: theme.textTheme.titleSmall,
+                        source.description,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Semantics(
-                      label: source.capabilities.search
-                          ? 'Có tìm kiếm'
-                          : 'Không tìm kiếm',
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Tooltip(
-                          message: source.capabilities.search
-                              ? 'Có tìm kiếm'
-                              : 'Không tìm kiếm',
-                          child: Icon(
-                            source.capabilities.search
-                                ? Icons.search_rounded
-                                : Icons.search_off_rounded,
-                            size: 14,
-                            color: palette.textFaint,
-                          ),
-                        ),
-                      ),
+                  Text(
+                    hidden ? 'Đã ẩn · ${source.host}' : source.host,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: palette.textFaint,
                     ),
-                  ],
-                ),
-                if (source.description.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      source.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                Text(
-                  source.host,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.textFaint,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            if (onToggleHidden != null) ...[
+              const SizedBox(width: AppSpace.tight),
+              IconButton(
+                tooltip: hidden
+                    ? 'Hiện lại nguồn này'
+                    : 'Ẩn nguồn này khỏi danh sách',
+                icon: Icon(
+                  hidden
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20,
+                ),
+                color: palette.textFaint,
+                visualDensity: VisualDensity.compact,
+                onPressed: onToggleHidden,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

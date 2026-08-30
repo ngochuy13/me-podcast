@@ -13,7 +13,7 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
 |-----|----------|
 | Mới | Lưới kênh podcast + hero carousel + tìm kiếm |
 | Đang nghe | Nghe dở, tiến độ từng tập, tìm trong danh sách |
-| Nguồn | Chọn & xem tình trạng nguồn RSS |
+| Nguồn | Chọn, ẩn & xem tình trạng nguồn RSS |
 | Tài khoản | Thống kê thư viện, sao lưu / phục hồi |
 | Tải xuống | Hàng đợi đang tải + danh sách đã tải kèm dung lượng |
 
@@ -35,6 +35,10 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
 - **Sao lưu & phục hồi** — xuất/nhập JSON toàn bộ thư viện + tiến độ.
 - **Nguồn RSS chuẩn** + feed demo nhúng sẵn — app luôn chạy được kể cả
   offline/lỗi CORS.
+- **Ẩn nguồn đã chết** — feed ngừng cập nhật thì bấm nút mắt ở tab Nguồn cho nó
+  rời danh sách; thanh "Đang ẩn N nguồn" + **Xem** luôn còn đó để hiện lại, và
+  **không bao giờ ẩn được nguồn đang dùng**. Danh sách đã ẩn đi theo file sao
+  lưu.
 
 ## 📱 Giao diện & mobile
 
@@ -108,8 +112,9 @@ cấu hình gì.
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 23 test
+flutter test        # 34 test
 ```
 
 Bao phủ: parser RSS, `LibraryStore` (tiến độ, tổng thời gian nghe, số tập đã
-xong), lịch sử tìm kiếm, sao lưu/phục hồi.
+xong), lịch sử tìm kiếm, sao lưu/phục hồi, ẩn/hiện nguồn (không tự nhốt mình vào
+danh sách rỗng, Hoàn tác lấy lại được).

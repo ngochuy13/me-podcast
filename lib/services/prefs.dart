@@ -15,6 +15,7 @@ class Prefs {
 
   static const _kSource = 'podcast_source';
   static const _kSearchHistory = 'search_history';
+  static const _kHiddenSources = 'hidden_sources';
   static const _kPlaybackSpeed = 'playback_speed';
   static const _kResume =
       'resume_episode'; // {podcastId, episodeIndex, position}
@@ -45,6 +46,45 @@ class Prefs {
   }
 
   Future<void> setSource(String id) => _sp.setString(_kSource, id);
+
+  /// Id các nguồn người dùng đã giấu khỏi màn chọn nguồn.
+  ///
+  /// Nguồn là feed ngoài: có feed chết hẳn, có feed đổi địa chỉ rồi không bao
+  /// giờ trả dữ liệu nữa. Bỏ hẳn khỏi registry thì người khác mất nguồn còn
+  /// sống, nên chỉ **giấu khỏi danh sách của máy này** — và luôn hiện lại được.
+  Set<String> get hiddenSources =>
+      (_sp.getStringList(_kHiddenSources) ?? const []).toSet();
+
+  /// Giấu / hiện lại một nguồn. Trả về `false` khi không có gì đổi.
+  ///
+  /// Nguồn **đang dùng** không giấu được: giấu xong thì màn chọn nguồn trỏ vào
+  /// một dòng không còn ở đó, và người dùng hết đường đổi lại.
+  Future<bool> setSourceHidden(String id, bool hidden) async {
+    if (hidden && id == sourceId) return false;
+    final next = hiddenSources;
+    if (hidden ? !next.add(id) : !next.remove(id)) return false;
+    await _sp.setStringList(_kHiddenSources, next.toList()..sort());
+    return true;
+  }
+
+  /// Ghi đè danh sách giấu (dùng khi phục hồi sao lưu).
+  Future<void> setHiddenSources(Iterable<String> ids) => _sp.setStringList(
+    _kHiddenSources,
+    ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList()
+      ..sort(),
+  );
+
+  /// Các nguồn hiện ra ở màn chọn nguồn. Nguồn đang dùng luôn có mặt kể cả khi
+  /// nằm trong danh sách giấu — file sao lưu từ máy khác có thể giấu đúng nguồn
+  /// máy này đang chạy.
+  List<PodcastSource> get visibleSources {
+    final hidden = hiddenSources;
+    final current = sourceId;
+    return [
+      for (final s in SourceRegistry.all)
+        if (s.id == current || !hidden.contains(s.id)) s,
+    ];
+  }
 
   // ----- Tìm kiếm -----
 

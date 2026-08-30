@@ -40,6 +40,7 @@ class BackupService {
       'source': _prefs.sourceId,
       'playbackSpeed': _prefs.playbackSpeed,
       'searchHistory': _prefs.searchHistory,
+      'hiddenSources': _prefs.hiddenSources.toList()..sort(),
       // Thư viện
       'savedChannels': _prefs.savedChannelIds,
       'savedEpisodes': _prefs.savedEpisodes.map((e) => e.toJson()).toList(),
@@ -167,6 +168,11 @@ class BackupService {
       _prefs.clearSearchHistory();
       for (final t in history.reversed) {
         _prefs.addSearchTerm(t);
+      }
+      // Khoá thiếu (file của bản app cũ) thì giữ nguyên danh sách đang có.
+      final hidden = data['hiddenSources'];
+      if (hidden is List) {
+        _prefs.setHiddenSources(hidden.map((e) => e.toString()));
       }
     }
 
