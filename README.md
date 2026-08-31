@@ -14,7 +14,7 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
 | Mới | Lưới kênh podcast + hero carousel + tìm kiếm |
 | Đang nghe | Nghe dở, tiến độ từng tập, tìm trong danh sách |
 | Nguồn | Chọn, ẩn & xem tình trạng nguồn RSS |
-| Tài khoản | Thống kê thư viện, sao lưu / phục hồi |
+| Tài khoản | Đồng bộ nhiều máy, thống kê thư viện, sao lưu / phục hồi |
 | Tải xuống | Hàng đợi đang tải + danh sách đã tải kèm dung lượng |
 
 - **Trang chủ** — lưới kênh (bìa, tác giả, số tập), hero carousel thu gọn khi
@@ -24,8 +24,13 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
 - **Chi tiết kênh** — header kênh + danh sách tập, **Phát tất cả**, tải từng tập.
 - **Player toàn màn hình** — bìa lớn, thanh seek, **lùi 15s**, tập sau, tốc độ
   1x–2x; bố cục hai cột trên màn rộng.
-- **Mini-player** — thanh dưới nổi khi đang phát, play/pause + progress, bấm để
-  mở player. Sống xuyên mọi màn hình.
+- **Mini-player** — thanh dưới nổi khi đang phát, play/pause + progress, nút
+  đóng, bấm để mở player. Sống xuyên mọi màn hình.
+- **Nghe nền & điều khiển ngoài app** — khoá màn hình hay chuyển sang app khác
+  thì tiếng vẫn chạy; thông báo Android / màn hình khoá iOS có **lùi 15s –
+  play/pause – tiến 30s – tập kế** kèm thanh tua, và nút trên tai nghe /
+  Bluetooth cũng ăn. Mọi nút ngoài đó chạy qua đúng hàm mà nút trong app chạy,
+  nên chỗ nghe dở vẫn được ghi vào thư viện.
 - **Tự chuyển tập**, **nhớ vị trí phát** (resume lần mở sau) & **nhớ tốc độ**.
 - **Tải offline** — hàng đợi có tiến độ theo phần trăm (không phải vòng xoay vô
   định), huỷ giữa chừng, danh sách đã tải hiện **tổng dung lượng** ngay ở tiêu
@@ -33,6 +38,13 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
 - **Thư viện** — lưu kênh / lưu tập, "Đang nghe dở", thống kê **tổng thời gian
   nghe** và **số tập đã nghe xong**.
 - **Sao lưu & phục hồi** — xuất/nhập JSON toàn bộ thư viện + tiến độ.
+- **Đồng bộ nhiều máy** — bật ở một máy để lấy **mã đồng bộ 20 ký tự**, gõ lại
+  mã đó ở máy khác là chung thư viện, chung chỗ nghe dở. Không có backend riêng:
+  dữ liệu **mã hoá AES-256-GCM** bằng chính mã đó rồi mới nằm trên Firestore —
+  mất mã là không ai đọc được, kể cả chỗ lưu. Cài đặt riêng từng máy (nguồn, tốc
+  độ phát) **không** bị máy kia đè.
+- **Chấm "N tập mới"** — kênh đã lưu tự dò định kỳ, có tập mới thì hiện số ngay
+  trên thẻ; mở kênh ra là mốc "đã thấy" nhảy lên, không báo lại.
 - **Nguồn RSS chuẩn** + feed demo nhúng sẵn — app luôn chạy được kể cả
   offline/lỗi CORS.
 - **Ẩn nguồn đã chết** — feed ngừng cập nhật thì bấm nút mắt ở tab Nguồn cho nó
@@ -72,9 +84,13 @@ lib/
 │   │   ├── podcast_capabilities.dart # Nguồn không hỗ trợ gì thì tắt cờ
 │   │   ├── source_registry.dart      # Danh sách nguồn
 │   │   └── sources/                  # rss_backend / rss_parser / catalog
-│   ├── player/audio_player_controller.dart   # Singleton phát audio
+│   ├── player/
+│   │   ├── audio_player_controller.dart  # Singleton phát audio (não)
+│   │   └── podcast_audio_handler.dart    # Cầu nối audio_service ↔ hệ điều hành
 │   ├── download/download_service.dart        # Hàng đợi tải offline
 │   ├── library/library_store.dart            # Thư viện + lịch sử nghe
+│   ├── sync/                                 # Đồng bộ Firestore (mã hoá)
+│   ├── firebase_auth_rest.dart               # Đăng nhập ẩn danh (REST)
 │   ├── backup.dart                           # Xuất / nhập JSON
 │   └── prefs.dart                            # SharedPreferences
 ├── pages/                        # home, detail, player, listening, search,
@@ -100,6 +116,31 @@ dùng chung đúng một trạng thái. Gồm:
 - Queue + tự-advance khi hết tập
 - Resume vị trí lưu qua `Prefs`
 
+`PodcastAudioHandler` (trên [audio_service](https://pub.dev/packages/audio_service))
+là **cầu nối ra hệ điều hành**, không phải một máy phát thứ hai: nó cầm đúng
+instance `AudioPlayer` mà controller đang dùng, nên trạng thái trong app và trên
+khay thông báo không thể lệch nhau. Lệnh từ ngoài (nút khay, tai nghe) được
+**chuyển tiếp về controller** qua callback chứ không gọi thẳng máy phát — chỉ
+controller mới biết tập kế trong queue và mới ghi được tiến độ vào thư viện.
+
+Nền tảng không có khay điều khiển (Windows, Linux, web) thì `create()` trả về
+handler trần: app phát bình thường, chỉ là không vẽ gì ra ngoài.
+
+### Đồng bộ nhiều máy
+
+Không dựng backend: Firestore REST làm hộp thư, đăng nhập **ẩn danh** qua
+Identity Toolkit REST. Mã đồng bộ 20 ký tự (Crockford base32, 100 bit) là **danh
+tính duy nhất** — băm hai lần với hai vùng khác nhau ra `docId` (đi trong URL) và
+khoá AES-256 (không bao giờ rời máy), nên biết docId cũng không suy ra được khoá.
+Vùng băm mang tiền tố riêng của app (`mepodcast.`), vậy nên cùng một mã ở Mê Phim
+hay Mê Truyện Chữ vẫn ra document hoàn toàn khác.
+
+Một lượt luôn là **kéo → trộn → đẩy**, dựa trên đúng bộ trộn của luồng sao lưu
+file. Trộn "chỉ tiến, không lùi" và lặp lại bao nhiêu lần cũng cho cùng kết quả
+nên không cần transaction hay khoá. Đẩy có **vân tay dữ liệu** chặn lượt ghi
+thừa, và mỗi lần ghi thư viện chỉ *hẹn* đẩy sau 25 giây — nghe liên tục hàng chục
+tập không đốt hết hạn mức ghi mỗi ngày.
+
 ## 🚀 Chạy
 
 ```bash
@@ -115,9 +156,15 @@ cấu hình gì.
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 42 test
+flutter test        # 93 test
 ```
 
 Bao phủ: parser RSS, `LibraryStore` (tiến độ, tổng thời gian nghe, số tập đã
-xong), lịch sử tìm kiếm, sao lưu/phục hồi, ẩn/hiện nguồn (không tự nhốt mình vào
-danh sách rỗng, Hoàn tác lấy lại được).
+xong), chấm "tập mới", lịch sử tìm kiếm, sao lưu/phục hồi, ẩn/hiện nguồn (không
+tự nhốt mình vào danh sách rỗng, Hoàn tác lấy lại được), và **đồng bộ hai máy**
+chạy trên Firestore giả: mã sai một ký tự là mở không ra, gói bay lên mạng không
+lộ tên kênh, máy nghe xa hơn không bị dữ liệu cũ kéo lùi, token hết hạn thì tự
+làm mới, và không có gì đổi thì không tốn lượt ghi.
+
+Lớp phát audio không có test đơn vị — nó cần plugin nền tảng thật, nên được kiểm
+bằng tay trên máy thật (khoá màn hình, bấm nút tai nghe, gạt bỏ thông báo).

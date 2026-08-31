@@ -30,7 +30,6 @@ class Prefs {
   static const _kDownloadedEpisodes =
       'downloaded_episodes'; // [DownloadedEpisode]
 
-
   // ----- Đồng bộ nhiều máy -----
   //
   // Chỉ giữ *trạng thái* đồng bộ (mã, phiên, lần chạy cuối). Dữ liệu đem đồng

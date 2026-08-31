@@ -10,6 +10,7 @@ import 'pages/source_page.dart';
 import 'services/download/download_service.dart';
 import 'services/library/library_store.dart';
 import 'services/player/audio_player_controller.dart';
+import 'services/player/podcast_audio_handler.dart';
 import 'services/podcast/podcast_source.dart';
 import 'services/podcast_backend.dart';
 import 'services/podcast/source_registry.dart';
@@ -23,7 +24,11 @@ import 'widgets/mini_player.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MePodcastApp());
+  // Dựng foreground service *trước* runApp: Android bắt phải khai báo phiên
+  // phát ngay từ đầu, dựng muộn thì tập đầu tiên vẫn tắt tiếng khi khoá máy.
+  // Trên desktop/web hàm này trả về handler trần, không tốn gì.
+  final handler = await PodcastAudioHandler.create();
+  runApp(MePodcastApp(handler: handler));
 }
 
 /// Cho phép kéo cuộn bằng chuột & trackpad trên desktop.
@@ -40,7 +45,10 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 }
 
 class MePodcastApp extends StatefulWidget {
-  const MePodcastApp({super.key});
+  /// Cầu nối ra thông báo / màn hình khoá, dựng một lần ở [main].
+  final PodcastAudioHandler? handler;
+
+  const MePodcastApp({super.key, this.handler});
 
   @override
   State<MePodcastApp> createState() => _MePodcastAppState();
@@ -85,7 +93,7 @@ class _MePodcastAppState extends State<MePodcastApp>
           // Prefs nên state trong bộ nhớ đang là ảnh cũ.
           if (!r.pulled.isEmpty) _library?.reloadFromPrefs();
         })
-        .catchError((_) => SyncResult.nothing);
+        .catchError((_) {});
   }
 
   Future<void> _bootstrap() async {
@@ -107,8 +115,10 @@ class _MePodcastAppState extends State<MePodcastApp>
         prefs,
         library: library,
         downloads: downloads,
+        handler: widget.handler,
       );
     });
+    _pullSync();
   }
 
   void _switchSource(PodcastSource source) {

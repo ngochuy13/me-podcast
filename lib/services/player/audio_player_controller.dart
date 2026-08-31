@@ -13,6 +13,7 @@ import '../../models/episode.dart';
 import '../download/download_service.dart';
 import '../library/library_store.dart';
 import '../prefs.dart';
+import 'podcast_audio_handler.dart';
 
 /// Trạng thái phát đang hiển thị ra UI.
 enum PlaybackState { idle, loading, playing, paused, error }
@@ -26,8 +27,11 @@ class AudioPlayerController extends ChangeNotifier {
     this._prefs, {
     LibraryStore? library,
     DownloadService? downloads,
+    PodcastAudioHandler? handler,
   }) : _library = library,
-       _downloads = downloads {
+       _downloads = downloads,
+       _handler = handler,
+       _player = handler?.player ?? AudioPlayer() {
     _init();
   }
 
@@ -35,7 +39,13 @@ class AudioPlayerController extends ChangeNotifier {
     Prefs prefs, {
     LibraryStore? library,
     DownloadService? downloads,
-  }) => AudioPlayerController(prefs, library: library, downloads: downloads);
+    PodcastAudioHandler? handler,
+  }) => AudioPlayerController(
+    prefs,
+    library: library,
+    downloads: downloads,
+    handler: handler,
+  );
 
   final Prefs _prefs;
 
@@ -47,7 +57,14 @@ class AudioPlayerController extends ChangeNotifier {
   /// thay vì stream từ mạng (nghe được cả khi offline).
   final DownloadService? _downloads;
 
-  final AudioPlayer _player = AudioPlayer();
+  /// Cầu nối ra thông báo / màn hình khoá. `null` trên nền tảng không có khay
+  /// điều khiển (desktop, web) — mọi chỗ dùng đều phải chịu được `null`.
+  final PodcastAudioHandler? _handler;
+
+  /// Máy phát. Khi có [_handler] thì đây **chính là** máy phát của nó: một
+  /// instance duy nhất, nên bấm trong app hay bấm ngoài khay đều ra cùng một
+  /// trạng thái.
+  final AudioPlayer _player;
 
   // ----- Trạng thái UI -----
   PlaybackState _state = PlaybackState.idle;
@@ -117,6 +134,18 @@ class AudioPlayerController extends ChangeNotifier {
     _speed = _prefs.playbackSpeed;
     _player.setSpeed(_speed);
 
+    // Nút ngoài khay thông báo chạy vào đúng hàm mà nút trong app chạy, chứ
+    // không gọi thẳng máy phát: chỉ đường này mới ghi tiến độ vào thư viện và
+    // mới biết tập kế trong queue là tập nào.
+    final handler = _handler;
+    if (handler != null) {
+      handler.onPlayPause = playPause;
+      handler.onRewind = back15;
+      handler.onFastForward = skipForward;
+      handler.onSkipNext = skipNext;
+      handler.onStop = stop;
+    }
+
     _posSub = _player.positionStream.listen((p) {
       if (_disposed) return;
       _position = p;
@@ -132,6 +161,9 @@ class AudioPlayerController extends ChangeNotifier {
     _durSub = _player.durationStream.listen((d) {
       if (_disposed) return;
       _duration = d ?? Duration.zero;
+      // Thanh tua trên khay chỉ kéo được khi biết tổng thời lượng, mà lúc bắt
+      // đầu phát thì chưa đọc xong metadata.
+      if (d != null) _handler?.updateDuration(d);
       notifyListeners();
     });
     _playerStateSub = _player.playerStateStream.listen((ps) {
@@ -202,6 +234,15 @@ class AudioPlayerController extends ChangeNotifier {
     _episode = episode;
     _queue = queue;
     _errorMessage = null; // lượt phát mới xoá lỗi cũ
+    // Đưa lên khay ngay từ lúc bấm, chưa cần đợi nạp xong: người dùng khoá màn
+    // hình liền tay thì vẫn thấy đúng tập mình vừa chọn.
+    _handler?.setNowPlaying(
+      id: episode.id,
+      title: episode.name,
+      album: podcast.name,
+      artUrl: podcast.artwork.url,
+      duration: episode.duration > Duration.zero ? episode.duration : null,
+    );
     notifyListeners();
 
     // Ưu tiên tập đã tải về máy: phát file cục bộ (nghe offline, không cần mạng).
@@ -348,6 +389,21 @@ class AudioPlayerController extends ChangeNotifier {
     _speed = speed;
     await _player.setSpeed(speed);
     await _prefs.setPlaybackSpeed(speed);
+    notifyListeners();
+  }
+
+  /// Dừng hẳn và dọn khay điều khiển — dùng khi người dùng đóng mini-player.
+  Future<void> stop() async {
+    _saveResume(_episode);
+    _persistProgress();
+    await _player.stop();
+    _loadedEpisodeId = null;
+    _loadedUrl = null;
+    _episode = null;
+    _podcast = null;
+    _queue = const [];
+    _state = PlaybackState.idle;
+    _handler?.clearNowPlaying();
     notifyListeners();
   }
 

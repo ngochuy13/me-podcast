@@ -1,5 +1,8 @@
 package com.mepodcast.app
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// AudioServiceActivity thay cho FlutterActivity: nó giữ engine sống khi
+// activity bị huỷ (khoá màn hình, xoay máy), nhờ đó tiếng không đứt và khay
+// điều khiển vẫn bấm được sau khi app rời khỏi màn hình.
+class MainActivity : AudioServiceActivity()

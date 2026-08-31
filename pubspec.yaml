@@ -25,6 +25,7 @@ dependencies:
   just_audio: ^0.9.40
   path_provider: ^2.1.6
   file_picker: ^12.1.1
+  audio_service: ^0.18.19
 
 dev_dependencies:
   flutter_test:

@@ -68,9 +68,7 @@ class _Profile extends StatelessWidget {
         // Đặt trên cả thống kê và nằm ngoài nhánh "thư viện rỗng": máy vừa cài
         // xong đúng là máy cần gõ mã đồng bộ nhất, giấu nó sau một màn trống là
         // người dùng phải nghe lại từ đầu.
-        GlassCard(
-          child: SyncSection(onChanged: library.reloadFromPrefs),
-        ),
+        GlassCard(child: SyncSection(onChanged: library.reloadFromPrefs)),
         const SizedBox(height: AppSpace.loose),
         // Thư viện rỗng: bảng bốn số 0 không nói lên điều gì, chỉ làm màn hình
         // trông như hỏng. Đưa thẳng một lối đi tiếp thay vì bảng trống.

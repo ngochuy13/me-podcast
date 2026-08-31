@@ -155,6 +155,15 @@ class MiniPlayer extends StatelessWidget {
                                         : scheme.primary,
                                   ),
                           ),
+                          // Đóng hẳn lượt nghe. Có audio_service rồi thì thông
+                          // báo bám lại cả khi tạm dừng — không có nút này thì
+                          // cách duy nhất để dẹp nó là gỡ app.
+                          IconButton(
+                            tooltip: 'Đóng trình phát',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: controller.stop,
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                          ),
                         ],
                       ),
                       SizedBox(
