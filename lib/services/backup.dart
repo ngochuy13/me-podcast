@@ -166,10 +166,29 @@ class BackupService {
     };
     for (final e in incomingHistory) {
       final cur = byKey[e.keyId];
-      if (cur == null || e.updatedAt.isAfter(cur.updatedAt)) {
+      if (cur == null) {
         byKey[e.keyId] = e;
         historyUpdated++;
+        continue;
       }
+      // **Hai trục độc lập:** tiến độ nghe đi theo `updatedAt`, cờ giấu đi theo
+      // `hiddenAt`. Máy A nghe thêm nửa tập còn máy B giấu tập đó thì kết quả
+      // phải là *cả hai* — gộp chung một dấu thì lượt nào tới sau cũng xoá việc
+      // của lượt kia. Hoà dấu giấu (file của bản app cũ, chưa có dấu) thì *giấu*
+      // thắng: bên kia đã cố ý dọn danh sách, máy này chỉ là chưa nghe tin.
+      final takeIn = e.updatedAt.isAfter(cur.updatedAt);
+      final hidden = e.hiddenAt > cur.hiddenAt
+          ? e.hidden
+          : e.hiddenAt < cur.hiddenAt
+          ? cur.hidden
+          : cur.hidden || e.hidden;
+      final hiddenAt = e.hiddenAt > cur.hiddenAt ? e.hiddenAt : cur.hiddenAt;
+      if (!takeIn && hidden == cur.hidden && hiddenAt == cur.hiddenAt) continue;
+      byKey[e.keyId] = (takeIn ? e : cur).copyWith(
+        hidden: hidden,
+        hiddenAt: hiddenAt,
+      );
+      historyUpdated++;
     }
     final mergedHistory = byKey.values.toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

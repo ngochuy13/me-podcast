@@ -37,6 +37,10 @@ App gồm **5 tab**, `NavigationRail` trên màn rộng và thanh dưới trên 
   đề mục — người mở tab này thường vì máy hết chỗ.
 - **Thư viện** — lưu kênh / lưu tập, "Đang nghe dở", thống kê **tổng thời gian
   nghe** và **số tập đã nghe xong**.
+- **Ẩn tập khỏi "Nghe tiếp"** — mở thử một tập rồi bỏ thì vuốt trái cho nó
+  rời danh sách — **ẩn chứ không xoá**, vị trí nghe dở còn nguyên, nghe lại là
+  tự hiện ra (thống kê tổng thời gian nghe vẫn tính đủ). Thanh "Đang ẩn N
+  tập" + **Xem** luôn còn đó để lấy lại, snackbar có **Hoàn tác**. Trạng thái ẩn **đồng bộ giữa các máy** theo dấu thời gian riêng của nó, tách khỏi dấu tiến độ: máy A nghe thêm còn máy B giấu thì giữ **cả hai** việc, và bỏ ẩn ở máy này không bị gói cũ của máy kia ẩn lại.
 - **Sao lưu & phục hồi** — xuất/nhập JSON toàn bộ thư viện + tiến độ.
 - **Đồng bộ nhiều máy** — bật ở một máy để lấy **mã đồng bộ 20 ký tự**, gõ lại
   mã đó ở máy khác là chung thư viện, chung chỗ nghe dở. Không có backend riêng:
@@ -156,7 +160,7 @@ cấu hình gì.
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 93 test
+flutter test        # 102 test
 ```
 
 Bao phủ: parser RSS, `LibraryStore` (tiến độ, tổng thời gian nghe, số tập đã

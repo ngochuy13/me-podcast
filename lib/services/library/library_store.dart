@@ -191,9 +191,24 @@ class LibraryStore extends ChangeNotifier {
 
   // ----- Lịch sử đang nghe -----
 
-  /// Các mục chưa phát xong, sắp theo lúc phát gần nhất.
-  List<ListenEntry> get continueListening {
-    final list = _history.where((e) => !e.finished).toList()
+  /// Các mục chưa phát xong, sắp theo lúc phát gần nhất — **không gồm** tập
+  /// đang giấu.
+  ///
+  /// Lọc ngay ở kho chứ không để từng màn tự lọc: kho này là nguồn sự thật cho
+  /// cả Home, Thư viện lẫn nút "Nghe tiếp" ở trang kênh — sót một chỗ là chỗ đó
+  /// lộ lại tập đã giấu.
+  List<ListenEntry> get continueListening =>
+      _sortedByRecent(_history.where((e) => !e.finished && !e.hidden));
+
+  /// Riêng các tập đang giấu (và chưa nghe xong) — cho nhóm "Đang ẩn N tập".
+  List<ListenEntry> get hiddenListening =>
+      _sortedByRecent(_history.where((e) => !e.finished && e.hidden));
+
+  /// Số tập đang bị giấu khỏi "Nghe tiếp".
+  int get hiddenCount => _history.where((e) => !e.finished && e.hidden).length;
+
+  static List<ListenEntry> _sortedByRecent(Iterable<ListenEntry> src) {
+    final list = src.toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return List.unmodifiable(list);
   }
@@ -234,7 +249,9 @@ class LibraryStore extends ChangeNotifier {
   ListenEntry? lastUnfinishedOf(String podcastId) {
     ListenEntry? best;
     for (final e in _history) {
-      if (e.podcastId != podcastId || e.finished) continue;
+      // Tập đã giấu thì thôi: người dùng vừa nói "đừng nhắc tôi tập này nữa"
+      // mà nút chính vẫn mời nghe tiếp đúng nó thì giấu để làm gì.
+      if (e.podcastId != podcastId || e.finished || e.hidden) continue;
       if (best == null || e.updatedAt.isAfter(best.updatedAt)) best = e;
     }
     return best;
@@ -254,6 +271,13 @@ class LibraryStore extends ChangeNotifier {
     if (podcastId.isEmpty || episode.id.isEmpty) return;
     final keyId = '$podcastId:${episode.id}';
     final finished = duration > Duration.zero && position >= duration * 0.98;
+    // Nghe lại một tập đã giấu là tự nó hiện lại: đang nghe mà "Nghe tiếp"
+    // không có nó thì lần mở app sau người dùng mất dấu. Dấu vẫn phải tiến,
+    // không thì máy kia giấu lại ở vòng đồng bộ sau.
+    final old = _history.where((e) => e.keyId == keyId).firstOrNull;
+    final hiddenAt = old == null
+        ? 0
+        : (old.hidden ? _nextStamp(old.hiddenAt) : old.hiddenAt);
     final entry = ListenEntry(
       keyId: keyId,
       podcastId: podcastId,
@@ -266,6 +290,7 @@ class LibraryStore extends ChangeNotifier {
       duration: duration,
       updatedAt: DateTime.now(),
       finished: finished,
+      hiddenAt: hiddenAt,
     );
     final rest = _history.where((e) => e.keyId != keyId).toList();
     _history = [entry, ...rest].take(100).toList();
@@ -274,26 +299,39 @@ class LibraryStore extends ChangeNotifier {
     _scheduleSync();
   }
 
-  /// Bỏ **một** mục khỏi "Nghe tiếp" — trả lại bản ghi vừa xoá để nơi gọi dựng
-  /// được nút "Hoàn tác"; xoá nhầm một mục nghe dở mà không lấy lại được thì
-  /// rất khó chịu.
-  Future<ListenEntry?> removeListenEntry(String keyId) async {
-    final removed = _history.where((e) => e.keyId == keyId).firstOrNull;
-    if (removed == null) return null;
-    _history = _history.where((e) => e.keyId != keyId).toList();
+  /// Giấu / hiện lại **một** tập trong "Nghe tiếp".
+  ///
+  /// Thay cho xoá hẳn: xoá chỉ dọn được kho của **máy này**, còn máy kia vẫn
+  /// giữ bản cũ và dựng tập đó dậy ở vòng đồng bộ sau. Giấu thì mang theo dấu
+  /// thời gian nên nó nằm yên trên mọi máy — mà vị trí nghe dở cũng còn nguyên,
+  /// đổi ý là nghe tiếp đúng chỗ.
+  ///
+  /// Trả về `false` khi không có gì đổi (tập không có trong kho, hoặc đã ở đúng
+  /// trạng thái đó).
+  Future<bool> setListenHidden(String keyId, bool hidden) async {
+    final old = _history.where((e) => e.keyId == keyId).firstOrNull;
+    if (old == null || old.hidden == hidden) return false;
+    _history = [
+      for (final e in _history)
+        if (e.keyId == keyId)
+          e.copyWith(hidden: hidden, hiddenAt: _nextStamp(e.hiddenAt))
+        else
+          e,
+    ];
     await _prefs.setListenHistory(_history);
     notifyListeners();
     _scheduleSync();
-    return removed;
+    return true;
   }
 
-  /// Đặt lại một mục đã xoá (dùng cho "Hoàn tác").
-  Future<void> restoreListenEntry(ListenEntry entry) async {
-    if (_history.any((e) => e.keyId == entry.keyId)) return;
-    _history = [entry, ..._history].take(100).toList();
-    await _prefs.setListenHistory(_history);
-    notifyListeners();
-    _scheduleSync();
+  /// Dấu mới cho một lượt đổi trạng thái giấu — **luôn tiến**.
+  ///
+  /// Bấm ẩn rồi bấm hiện lại trong cùng một mili-giây (hoặc đồng hồ máy chạy
+  /// lùi) mà hai dấu bằng nhau thì luật hoà "giấu thắng" sẽ nuốt mất lượt hiện
+  /// lại.
+  static int _nextStamp(int previous) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return now > previous ? now : previous + 1;
   }
 
   /// Xoá toàn bộ lịch sử đang nghe (hành động rõ ràng của người dùng).

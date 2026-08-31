@@ -17,6 +17,18 @@ class ListenEntry {
   /// Đã phát hết tập (>= 98%) — không còn nằm trong "Nghe tiếp" nữa.
   final bool finished;
 
+  /// Tập đã bị giấu khỏi "Nghe tiếp" hay chưa.
+  ///
+  /// Giấu chứ không xoá: vị trí nghe dở vẫn còn nguyên, phát lại là nghe tiếp
+  /// đúng chỗ cũ. Xoá hẳn thì máy kia còn giữ bản cũ và dựng tập đó dậy ở vòng
+  /// đồng bộ sau — dọn mãi không sạch.
+  final bool hidden;
+
+  /// Lần cuối trạng thái [hidden] đổi (millis). Là dấu để trộn giữa các máy:
+  /// bên ra tay sau thắng. Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu, nếu
+  /// không máy kia sẽ giấu lại ở vòng đồng bộ sau.
+  final int hiddenAt;
+
   const ListenEntry({
     required this.keyId,
     required this.podcastId,
@@ -29,6 +41,8 @@ class ListenEntry {
     required this.duration,
     required this.updatedAt,
     this.finished = false,
+    this.hidden = false,
+    this.hiddenAt = 0,
   });
 
   double get progress {
@@ -41,6 +55,8 @@ class ListenEntry {
     Duration? duration,
     DateTime? updatedAt,
     bool? finished,
+    bool? hidden,
+    int? hiddenAt,
   }) => ListenEntry(
     keyId: keyId,
     podcastId: podcastId,
@@ -53,6 +69,8 @@ class ListenEntry {
     duration: duration ?? this.duration,
     updatedAt: updatedAt ?? this.updatedAt,
     finished: finished ?? this.finished,
+    hidden: hidden ?? this.hidden,
+    hiddenAt: hiddenAt ?? this.hiddenAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -67,6 +85,8 @@ class ListenEntry {
     'dur': duration.inMilliseconds,
     'at': updatedAt.millisecondsSinceEpoch,
     'fin': finished,
+    'hid': hidden,
+    'hidAt': hiddenAt,
   };
 
   factory ListenEntry.fromJson(Map<String, dynamic> m) => ListenEntry(
@@ -83,6 +103,8 @@ class ListenEntry {
       (m['at'] as num?)?.toInt() ?? 0,
     ),
     finished: m['fin'] == true,
+    hidden: m['hid'] == true,
+    hiddenAt: (m['hidAt'] as num?)?.toInt() ?? 0,
   );
 }
 
