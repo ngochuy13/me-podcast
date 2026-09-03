@@ -13,6 +13,7 @@ import '../widgets/artwork.dart';
 import '../widgets/download_action.dart';
 import '../widgets/section_header.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/related_channels.dart';
 import '../widgets/status_views.dart';
 import 'player_page.dart';
 
@@ -125,7 +126,13 @@ class _DetailPageState extends State<DetailPage> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            PlayerPage(player: widget.player, library: widget.library),
+            PlayerPage(
+              player: widget.player,
+              library: widget.library,
+              // Trang chi tiết có sẵn backend — truyền để player sheet nạp được
+              // toàn bộ tập của kênh.
+              backend: widget.backend,
+            ),
       ),
     );
   }
@@ -236,6 +243,16 @@ class _DetailPageState extends State<DetailPage> {
         ),
         ..._episodeSlivers(visible, progress),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.section)),
+        // Gợi ý kênh cùng thể loại — tránh người xem hết một kênh là bí lối.
+        // Tự ẩn khi không có kênh nào chung thể loại hoặc nạp feed lỗi.
+        SliverToBoxAdapter(
+          child: RelatedChannels(
+            podcast: _podcast,
+            backend: widget.backend,
+            player: widget.player,
+            library: widget.library,
+          ),
+        ),
       ],
     );
   }

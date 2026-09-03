@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../services/library/library_store.dart';
@@ -20,7 +21,19 @@ class AccountPage extends StatelessWidget {
   /// mà không có lối đi tiếp thì là ngõ cụt.
   final VoidCallback? onExplore;
 
-  const AccountPage({super.key, required this.library, this.onExplore});
+  /// Chế độ giao diện hiện tại — nghe để đổi lựa chọn theo app.
+  final ValueListenable<ThemeMode?>? theme;
+
+  /// Đổi chế độ giao diện (ghi pref + cập nhật notifier ở tầng app).
+  final ValueChanged<ThemeMode?>? onThemeMode;
+
+  const AccountPage({
+    super.key,
+    required this.library,
+    this.onExplore,
+    this.theme,
+    this.onThemeMode,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +43,12 @@ class AccountPage extends StatelessWidget {
         maxWidth: 520,
         child: ListenableBuilder(
           listenable: library,
-          builder: (context, _) =>
-              _Profile(library: library, onExplore: onExplore),
+          builder: (context, _) => _Profile(
+            library: library,
+            onExplore: onExplore,
+            theme: theme,
+            onThemeMode: onThemeMode,
+          ),
         ),
       ),
     );
@@ -41,7 +58,15 @@ class AccountPage extends StatelessWidget {
 class _Profile extends StatelessWidget {
   final LibraryStore library;
   final VoidCallback? onExplore;
-  const _Profile({required this.library, this.onExplore});
+  final ValueListenable<ThemeMode?>? theme;
+  final ValueChanged<ThemeMode?>? onThemeMode;
+
+  const _Profile({
+    required this.library,
+    this.onExplore,
+    this.theme,
+    this.onThemeMode,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +95,13 @@ class _Profile extends StatelessWidget {
         // người dùng phải nghe lại từ đầu.
         GlassCard(child: SyncSection(onChanged: library.reloadFromPrefs)),
         const SizedBox(height: AppSpace.loose),
+        if (theme != null && onThemeMode != null) ...[
+          _ThemeSection(
+            notifier: theme!,
+            onChanged: onThemeMode!,
+          ),
+          const SizedBox(height: AppSpace.loose),
+        ],
         // Thư viện rỗng: bảng bốn số 0 không nói lên điều gì, chỉ làm màn hình
         // trông như hỏng. Đưa thẳng một lối đi tiếp thay vì bảng trống.
         if (empty)
@@ -160,5 +192,79 @@ class _Profile extends StatelessWidget {
       ),
     );
     if (ok == true) await library.clearHistory();
+  }
+}
+
+/// Chọn chế độ giao diện: theo hệ thống / sáng / tối. Nghe [notifier] để đồng
+/// bộ với lựa chọn ở tầng app mà không cần cả tab dựng lại.
+class _ThemeSection extends StatelessWidget {
+  final ValueListenable<ThemeMode?> notifier;
+  final ValueChanged<ThemeMode?> onChanged;
+  const _ThemeSection({required this.notifier, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return ValueListenableBuilder<ThemeMode?>(
+      valueListenable: notifier,
+      builder: (context, mode, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Giao diện',
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpace.tight),
+          Semantics(
+            container: true,
+            label: 'Giao diện: ${_label(mode)}',
+            child: GlassCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _option(context, palette, 'Theo hệ thống', null, mode),
+                  _option(context, palette, 'Sáng', ThemeMode.light, mode),
+                  _option(context, palette, 'Tối', ThemeMode.dark, mode),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _label(ThemeMode? mode) =>
+      mode == null ? 'theo hệ thống' : mode == ThemeMode.light ? 'sáng' : 'tối';
+
+  Widget _option(
+    BuildContext context,
+    AppPalette palette,
+    String label,
+    ThemeMode? value,
+    ThemeMode? current,
+  ) {
+    final selected = value == current;
+    return ListTile(
+      dense: true,
+      leading: Icon(
+        value == null
+            ? Icons.brightness_auto_outlined
+            : value == ThemeMode.light
+            ? Icons.light_mode_outlined
+            : Icons.dark_mode_outlined,
+        color: selected ? palette.accentOnSurface : palette.textFaint,
+      ),
+      title: Text(label),
+      trailing: selected
+          ? Icon(
+              Icons.check_rounded,
+              color: palette.accentOnSurface,
+            )
+          : null,
+      onTap: () => onChanged(value),
+    );
   }
 }

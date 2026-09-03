@@ -6,11 +6,13 @@ import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
+import '../services/podcast_backend.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import '../utils/image_cache.dart';
 import '../utils/responsive.dart';
 import '../widgets/download_action.dart';
+import '../widgets/player_episode_sheet.dart';
 import '../widgets/pill_choice.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_views.dart';
@@ -23,7 +25,16 @@ import '../widgets/status_views.dart';
 class PlayerPage extends StatefulWidget {
   final AudioPlayerController player;
   final LibraryStore? library;
-  const PlayerPage({super.key, required this.player, this.library});
+
+  /// Nguồn dữ liệu để sheet danh sách tập nạp toàn bộ tập của kênh đang phát.
+  /// Có thể bỏ `null` (gọi từ nơi không có backend) — sheet chỉ hiện hàng đợi.
+  final PodcastBackend? backend;
+  const PlayerPage({
+    super.key,
+    required this.player,
+    this.library,
+    this.backend,
+  });
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -67,6 +78,11 @@ class _PlayerPageState extends State<PlayerPage> {
               ),
               if (widget.library != null)
                 _FavoriteAction(player: p, library: widget.library!),
+              IconButton(
+                tooltip: 'Danh sách tập',
+                icon: const Icon(Icons.format_list_bulleted_rounded),
+                onPressed: _openEpisodeList,
+              ),
               IconButton(
                 tooltip: 'Tuỳ chọn phát',
                 icon: const Icon(Icons.tune_rounded),
@@ -194,6 +210,12 @@ class _PlayerPageState extends State<PlayerPage> {
       isScrollControlled: true,
       builder: (_) => _PlaybackSheet(controller: p),
     );
+  }
+
+  /// Mở danh sách tập ngay trong màn phát — nhảy bất kỳ tập nào của kênh mà
+  /// không phải thoát ra trang kênh (bổ sung cho hàng đợi "Sắp phát").
+  void _openEpisodeList() {
+    showPlayerEpisodeSheet(context, player: p, backend: widget.backend);
   }
 }
 

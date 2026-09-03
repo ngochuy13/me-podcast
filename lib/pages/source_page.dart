@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/podcast/podcast_source.dart';
 import '../services/podcast/source_registry.dart';
+import '../services/podcast_backend.dart';
 import '../services/prefs.dart';
 import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
@@ -14,11 +15,16 @@ import '../widgets/status_views.dart';
 class SourcePage extends StatefulWidget {
   final Prefs prefs;
   final PodcastSource current;
+
+  /// Backend của nguồn **đang dùng** — đọc cờ sức khoẻ để báo nguồn còn sống.
+  final PodcastBackend backend;
+
   final ValueChanged<PodcastSource> onSwitch;
   const SourcePage({
     super.key,
     required this.prefs,
     required this.current,
+    required this.backend,
     required this.onSwitch,
   });
 
@@ -158,9 +164,14 @@ class _SourcePageState extends State<SourcePage> {
                   ],
                 ),
               ),
+            // Cờ sức khoẻ đổi khi request mạng hỏng — phải nghe thì huy hiệu
+            // mới chuyển màu, không chờ dựng lại. Chỉ có nghĩa với nguồn đang
+            // dùng: nguồn khác chưa gọi lần nào thì chưa có gì để nói.
             Expanded(
-              child: sources.isEmpty
-                  ? EmptyView(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: widget.backend.healthy,
+                builder: (context, healthy, _) => sources.isEmpty
+                    ? EmptyView(
                       icon: Icons.filter_alt_off_outlined,
                       message: 'Không có nguồn nào khớp.',
                       hint: hiddenCount > 0 && !_showHidden
@@ -194,6 +205,7 @@ class _SourcePageState extends State<SourcePage> {
                             source: sources[i],
                             selected: sources[i].id == widget.current.id,
                             hidden: _isHidden(sources[i]),
+                            healthy: healthy,
                             onTap: () => _switchSource(sources[i]),
                             // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
                             // hết đường quay lại đổi nguồn khác.
@@ -209,7 +221,8 @@ class _SourcePageState extends State<SourcePage> {
                         ],
                       ],
                     ),
-            ),
+                ),
+              ),
           ],
         ),
       ),
@@ -223,6 +236,11 @@ class _SourceTile extends StatelessWidget {
 
   /// Đang bị giấu — chỉ hiện khi người dùng bấm "Xem", để hiện lại.
   final bool hidden;
+
+  /// Chỉ có nghĩa với nguồn **đang chọn** — các nguồn khác chưa gọi lần nào
+  /// thì không có gì để nói về sức khoẻ của chúng.
+  final bool healthy;
+
   final VoidCallback onTap;
 
   /// `null` = không cho giấu (nguồn đang dùng).
@@ -231,6 +249,7 @@ class _SourceTile extends StatelessWidget {
     required this.source,
     required this.selected,
     required this.hidden,
+    required this.healthy,
     required this.onTap,
     required this.onToggleHidden,
   });
@@ -253,10 +272,16 @@ class _SourceTile extends StatelessWidget {
             Icon(
               hidden
                   ? Icons.visibility_off_outlined
-                  : selected
-                  ? Icons.radio_button_checked
+                  : selected && !healthy
+                  ? Icons.cloud_off_outlined
+                  : selected && healthy
+                  ? Icons.cloud_done_outlined
                   : Icons.radio_button_unchecked,
-              color: selected ? palette.accentOnSurface : palette.textFaint,
+              color: selected && !healthy
+                  ? palette.warn
+                  : selected
+                  ? palette.accentOnSurface
+                  : palette.textFaint,
               size: 20,
             ),
             const SizedBox(width: AppSpace.normal + 4),
@@ -274,6 +299,16 @@ class _SourceTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (selected && !healthy) ...[
+                        const SizedBox(width: AppSpace.tight),
+                        Text(
+                          'đang lỗi',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.warn,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                       Semantics(
                         label: source.capabilities.search
                             ? 'Có tìm kiếm'

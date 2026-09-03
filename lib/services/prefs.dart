@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library/downloaded_episode.dart';
@@ -15,6 +16,7 @@ class Prefs {
   final SharedPreferences _sp;
 
   static const _kSource = 'podcast_source';
+  static const _kThemeMode = 'theme_mode';
   static const _kSearchHistory = 'search_history';
   static const _kHiddenSources = 'hidden_sources';
   static const _kHiddenSourcesAt = 'hidden_sources_at';
@@ -56,6 +58,20 @@ class Prefs {
   }
 
   Future<void> setSource(String id) => _sp.setString(_kSource, id);
+
+  // ----- Giao diện -----
+
+  /// Chế độ tối: `null` = theo hệ thống, ngược lại là chủ động sáng/tối.
+  ThemeMode? get themeMode {
+    final v = _sp.getString(_kThemeMode);
+    if (v == null) return null;
+    return ThemeMode.values.asNameMap()[v];
+  }
+
+  Future<void> setThemeMode(ThemeMode? m) => _sp.setString(
+    _kThemeMode,
+    m == null ? '' : m.name,
+  );
 
   /// Id các nguồn người dùng đã giấu khỏi màn chọn nguồn.
   ///

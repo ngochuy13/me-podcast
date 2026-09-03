@@ -15,7 +15,7 @@ import 'rss_parser.dart';
 ///
 /// Nhận danh mục kênh qua constructor để nhiều nguồn RSS khác nhau (mỗi nguồn
 /// một bộ kênh) dùng chung một client — giống plugin nguồn của bản chữ.
-class RssBackend implements PodcastBackend {
+class RssBackend extends PodcastBackend {
   RssBackend({List<RssChannelSpec>? channels})
     : channels = channels ?? RssFeedCatalog.channels;
 
@@ -64,9 +64,14 @@ class RssBackend implements PodcastBackend {
   Future<String?> _fetch(String url) async {
     try {
       final res = await _client.get(Uri.parse(url)).timeout(_timeout);
-      if (res.statusCode != 200) return null;
+      if (res.statusCode != 200) {
+        healthy.value = false;
+        return null;
+      }
+      healthy.value = true;
       return utf8.decode(res.bodyBytes);
     } catch (_) {
+      healthy.value = false;
       return null;
     }
   }

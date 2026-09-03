@@ -4,10 +4,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:me_podcast/models/podcast.dart';
 import 'package:me_podcast/pages/source_page.dart';
 import 'package:me_podcast/services/backup.dart';
 import 'package:me_podcast/services/podcast/source_registry.dart';
+import 'package:me_podcast/services/podcast/podcast_source.dart';
+import 'package:me_podcast/services/podcast_backend.dart';
 import 'package:me_podcast/services/prefs.dart';
+
+/// Backend rỗng cho màn Nguồn — màn này chỉ đọc cờ sức khoẻ, không gọi
+/// phương thức nào khác.
+class _StubBackend extends PodcastBackend {
+  @override
+  Future<PodcastList> fetchFresh() async => PodcastList.empty();
+  @override
+  Future<PodcastList> fetchMore({String? cursor}) async =>
+      PodcastList.empty();
+  @override
+  Future<Podcast> fetchPodcast(String id) async => Podcast.unknown;
+  @override
+  Future<EpisodeList> fetchEpisodes(String podcastId) async =>
+      EpisodeList.empty();
+  @override
+  Future<PodcastList> search(String keyword) async => PodcastList.empty();
+  @override
+  Future<CategoryList> fetchCategories() async => CategoryList.empty();
+}
 
 const _hideTip = 'Ẩn nguồn này khỏi danh sách';
 const _showTip = 'Hiện lại nguồn này';
@@ -206,7 +228,12 @@ void main() {
       await prefs.setSource(a.id);
       await tester.pumpWidget(
         MaterialApp(
-          home: SourcePage(prefs: prefs, current: a, onSwitch: (_) {}),
+          home: SourcePage(
+            prefs: prefs,
+            current: a,
+            backend: _StubBackend(),
+            onSwitch: (_) {},
+          ),
         ),
       );
       await tester.pumpAndSettle();

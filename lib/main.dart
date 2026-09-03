@@ -21,6 +21,7 @@ import 'utils/responsive.dart';
 
 import 'widgets/app_logo.dart';
 import 'widgets/mini_player.dart';
+import 'widgets/offline_banner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,6 +63,9 @@ class _MePodcastAppState extends State<MePodcastApp>
   DownloadService? _downloads;
   int _epoch = 0; // đổi để dựng lại toàn bộ khi chuyển nguồn
 
+  /// Chế độ giao diện hiện tại — tab "Tài khoản" nghe để hiện đúng ô đang chọn.
+  late final ValueNotifier<ThemeMode?> _themeMode = ValueNotifier(null);
+
   /// Sống ngoài RootShell (vốn bị dựng lại khi đổi nguồn) nên snackbar báo nguồn
   /// mới không biến mất ngay sau khi remount toàn app.
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
@@ -99,6 +103,9 @@ class _MePodcastAppState extends State<MePodcastApp>
   Future<void> _bootstrap() async {
     final prefs = await Prefs.load();
     if (!mounted) return;
+    // Đổ chế độ giao diện lưu máy vào bộ đếm chung — MaterialApp và tab Tài
+    // khoản cùng đọc một chỗ, tránh lệch giữa chỗ đang chọn với màu nền.
+    _themeMode.value = prefs.themeMode;
     final library = LibraryStore.instance(prefs);
     final downloads = DownloadService.instance(prefs);
     await downloads.load();
@@ -119,6 +126,13 @@ class _MePodcastAppState extends State<MePodcastApp>
       );
     });
     _pullSync();
+  }
+
+  /// Đổi chế độ giao diện từ tab Tài khoản — ghi pref + cập nhật bộ đếm, làm
+  /// [MaterialApp] (theo notifier) và tab Tài khoản (nghe notifier) đổi đồng bộ.
+  void _setThemeMode(ThemeMode? mode) {
+    _prefs?.setThemeMode(mode);
+    _themeMode.value = mode;
   }
 
   void _switchSource(PodcastSource source) {
@@ -145,6 +159,7 @@ class _MePodcastAppState extends State<MePodcastApp>
     _player?.dispose();
     _library?.dispose();
     _downloads?.dispose();
+    _themeMode.dispose();
     super.dispose();
   }
 
@@ -168,15 +183,23 @@ class _MePodcastAppState extends State<MePodcastApp>
             library: library,
             downloads: downloads,
             onSwitchSource: _switchSource,
+            themeMode: _themeMode,
+            onThemeMode: _setThemeMode,
           );
-    return MaterialApp(
-      title: 'Mê Podcast',
-      debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: _messengerKey,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      scrollBehavior: const AppScrollBehavior(),
-      home: home,
+    return ValueListenableBuilder<ThemeMode?>(
+      valueListenable: _themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'Mê Podcast',
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messengerKey,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        // Chế độ tối: mặc định theo hệ thống; người dùng có thể ghim ở tab
+        // "Tài khoản". `null` = không ghim -> tự bám brightness hệ thống.
+        themeMode: mode ?? ThemeMode.system,
+        scrollBehavior: const AppScrollBehavior(),
+        home: home,
+      ),
     );
   }
 }
@@ -220,6 +243,13 @@ class RootShell extends StatefulWidget {
   final LibraryStore library;
   final DownloadService downloads;
   final ValueChanged<PodcastSource> onSwitchSource;
+
+  /// Bộ đếm chế độ giao diện — tab Tài khoản đọc để hiện đúng ô đang chọn.
+  final ValueNotifier<ThemeMode?> themeMode;
+
+  /// Đổi chế độ giao diện (ghi pref + cập nhật bộ đếm).
+  final ValueChanged<ThemeMode?> onThemeMode;
+
   const RootShell({
     super.key,
     required this.prefs,
@@ -227,6 +257,8 @@ class RootShell extends StatefulWidget {
     required this.library,
     required this.downloads,
     required this.onSwitchSource,
+    required this.themeMode,
+    required this.onThemeMode,
   });
 
   @override
@@ -289,10 +321,13 @@ class _RootShellState extends State<RootShell> {
     2 => SourcePage(
       prefs: widget.prefs,
       current: SourceRegistry.byId(widget.prefs.sourceId),
+      backend: backend,
       onSwitch: widget.onSwitchSource,
     ),
     3 => AccountPage(
       library: widget.library,
+      theme: widget.themeMode,
+      onThemeMode: widget.onThemeMode,
       // Chưa có gì trong thư viện thì nút thoát ngõ cụt phải đưa về tab Mới.
       onExplore: () => _select(0),
     ),
@@ -337,7 +372,11 @@ class _RootShellState extends State<RootShell> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            PlayerPage(player: widget.player, library: widget.library),
+            PlayerPage(
+              player: widget.player,
+              library: widget.library,
+              backend: backend,
+            ),
       ),
     );
   }
@@ -369,6 +408,10 @@ class _RootShellState extends State<RootShell> {
       controller: widget.player,
       onOpenPlayer: _openPlayer,
     );
+
+    // Băng mất mạng nằm trên cùng nội dung, dưới mọi vành — cả bản cổ điển lẫn
+    // bản rộng. Ẩn khi có mạng trở lại.
+    final offlineBanner = const OfflineBanner();
 
     // Desktop / tablet ngang: điều hướng dạng thanh bên (NavigationRail).
     if (Breakpoints.isWide(context)) {
@@ -404,6 +447,7 @@ class _RootShellState extends State<RootShell> {
             Expanded(
               child: Column(
                 children: [
+                  offlineBanner,
                   Expanded(child: content),
                   miniPlayer,
                 ],
@@ -418,6 +462,7 @@ class _RootShellState extends State<RootShell> {
     return Scaffold(
       body: Column(
         children: [
+          offlineBanner,
           Expanded(child: content),
           miniPlayer,
         ],
