@@ -56,5 +56,37 @@
     "latencyMs": 0,
     "inApp": false,
     "notes": "Endpoint không respond (000) trong lần test này — retry sau."
+  },
+  {
+    "id": "chandlernguyen-dialogue",
+    "name": "DIALØGUE Tiếng Việt (AI news)",
+    "baseUrl": "https://podcast.chandlernguyen.com",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Feed https://podcast.chandlernguyen.com/vi/feeds/general 200 + XML hợp lệ. Kênh tin tức AI tiếng Việt riêng."
+  },
+  {
+    "id": "nguoiviet-waves",
+    "name": "NGƯỜI VIỆT NEWS (WAVES)",
+    "baseUrl": "https://pinecast.com",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Feed https://pinecast.com/feed/nguoi-viet-news 200 + XML hợp lệ. Tin tức người Việt toàn cầu."
   }
 ]
