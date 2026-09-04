@@ -127,11 +127,7 @@ class _HomePageState extends State<HomePage> {
     if (id == _filterId) return;
     setState(() => _filterId = id);
     if (_scroll.hasClients) {
-      _scroll.animateTo(
-        0,
-        duration: AppMotion.page,
-        curve: AppMotion.enter,
-      );
+      _scroll.animateTo(0, duration: AppMotion.page, curve: AppMotion.enter);
     }
   }
 
