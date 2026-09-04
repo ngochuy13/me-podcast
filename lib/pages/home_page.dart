@@ -129,8 +129,8 @@ class _HomePageState extends State<HomePage> {
     if (_scroll.hasClients) {
       _scroll.animateTo(
         0,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
+        duration: AppMotion.page,
+        curve: AppMotion.enter,
       );
     }
   }
