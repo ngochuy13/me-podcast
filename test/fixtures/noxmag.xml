@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" 
+    xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" 
+    xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>NOXMAG Podcast - Phiên bản Việt Nam</title>
+    <link>https://noxmag.com/vi/</link>
+    <language>vi</language>
+    <copyright>2026 ANDREA MILANO AI</copyright>
+    <description>Thông tin toàn cầu về Công nghệ, Tài chính và Phong cách sống Du mục Kỹ thuật số.</description>
+    <itunes:author>ANDREA MILANO AI</itunes:author>
+    <itunes:summary>Thông tin toàn cầu về Công nghệ, Tài chính và Phong cách sống Du mục Kỹ thuật số.</itunes:summary>
+    <itunes:type>episodic</itunes:type>
+    <itunes:owner>
+      <itunes:name>ANDREA MILANO AI</itunes:name>
+      <itunes:email>ask@andreamilano.ai</itunes:email>
+    </itunes:owner>
+    <itunes:image href="https://noxmag.com/podcast-cover.jpg"/>
+    <itunes:category text="Technology"/>
+    <itunes:explicit>no</itunes:explicit>
+    <item>
+      <title>F1 2026: Động cơ Mercedes bị soi, FIA đứng ra dàn xếp</title>
+      <description>Những Điểm Chính Lợi thế ước tính: từ 0,2 đến 0,3 giây mỗi vòng đua cho các động cơ M...</description>
+      <link>https://noxmag.com/vi/dong-co-thiet-ke/động-cơ-mercedes-f1-2026-fia/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/motori-mercedes-compressione-fia-2026-vi.mp3</guid>
+      <pubDate>Fri, 21 Aug 2026 10:40:15 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/motori-mercedes-compressione-fia-2026-vi.mp3" length="702285" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Lợi thế ước tính: từ 0,2 đến 0,3 giây mỗi vòng đua cho các động cơ M...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Lucid Air: 828 kW và 837 km tầm hoạt động kỷ lục</title>
+      <description>Những Điểm Chính Tầm hoạt động kỷ lục: Phiên bản Dream Edition Range được EPA chứng n...</description>
+      <link>https://noxmag.com/vi/dong-co-thiet-ke/lucid-air-tam-hoat-dong-ky-luc/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/lucid-air-record-autonomia-potenza-vi.mp3</guid>
+      <pubDate>Fri, 21 Aug 2026 10:35:59 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/lucid-air-record-autonomia-potenza-vi.mp3" length="859437" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Tầm hoạt động kỷ lục: Phiên bản Dream Edition Range được EPA chứng n...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Heart X1: Máy bay điện lớn nhất cất cánh tại New York</title>
+      <description>Những Điểm Chính Số liệu kỹ thuật chính: Heart X1 đã hoàn thành chuyến bay kéo dài 27...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/heart-x1-may-bay-dien/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/heart-x1-aereo-elettrico-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 15:42:34 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/heart-x1-aereo-elettrico-vi.mp3" length="964749" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Số liệu kỹ thuật chính: Heart X1 đã hoàn thành chuyến bay kéo dài 27...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Amazon phá hủy sách giấy để huấn luyện AI</title>
+      <description>Những Điểm Chính Hoạt động: Amazon mua sách in với số lượng lớn, tháo gáy sách, quét ...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/amazon-pha-huy-sach-huan-luyen-ai/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/amazon-distrugge-libri-intelligenza-artificiale-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 15:36:39 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/amazon-distrugge-libri-intelligenza-artificiale-vi.mp3" length="949485" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Hoạt động: Amazon mua sách in với số lượng lớn, tháo gáy sách, quét ...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>iPhone Ultra: Smartphone gập đầu tiên của Apple, màn hình 7,8"</title>
+      <description>Những Điểm Chính Thiết kế: màn hình trong 7,8 inch tỷ lệ 4:3, màn hình ngoài 5,5 inch...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/iphone-ultra-smartphone-gap-apple/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/iphone-ultra-pieghevole-apple-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 15:28:41 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/iphone-ultra-pieghevole-apple-vi.mp3" length="767661" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Thiết kế: màn hình trong 7,8 inch tỷ lệ 4:3, màn hình ngoài 5,5 inch...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Zhipu hoãn GLM-5.3 vì rủi ro an ninh mạng</title>
+      <description>Điểm Chính Trì hoãn phát hành: Zhipu AI đã hoãn công bố trọng số mã nguồn mở của GLM-...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/zhipu-hoan-glm-5-3-an-ninh-mang/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/glm-5-3-rilascio-ritardato-sicurezza-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 15:15:13 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/glm-5-3-rilascio-ritardato-sicurezza-vi.mp3" length="1152237" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Điểm Chính Trì hoãn phát hành: Zhipu AI đã hoãn công bố trọng số mã nguồn mở của GLM-...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Nokia 9000 Communicator: 30 năm chiếc smartphone đầu tiên</title>
+      <description>Những Điểm Chính Ngày ra mắt và giá bán: Được tung ra vào 15 tháng 8 năm 1996 với giá...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/nokia-9000-communicator-30-nam/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/nokia-communicator-trent-anni-storia-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 14:47:25 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/nokia-communicator-trent-anni-storia-vi.mp3" length="1055373" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Ngày ra mắt và giá bán: Được tung ra vào 15 tháng 8 năm 1996 với giá...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>OpenAI ra mắt ChatGPT for Teens sau các vụ kiện</title>
+      <description>Những Điểm Chính Triển khai toàn cầu: OpenAI kích hoạt từ ngày 18 tháng 8 năm 2026 nề...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/openai-ra-mat-chatgpt-thanh-thieu-nien/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/chatgpt-for-teens-openai-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 13:33:18 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/chatgpt-for-teens-openai-vi.mp3" length="1100685" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Triển khai toàn cầu: OpenAI kích hoạt từ ngày 18 tháng 8 năm 2026 nề...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Việt Nam khởi công tổ hợp thép xanh khổng lồ Xuân Thiện</title>
+      <description>Những Điểm Chính Công suất sản xuất: tổ hợp sẽ đạt 9,5 triệu tấn thép xanh mỗi năm tr...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/to-hop-thep-xanh-xuan-thien/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/acciaieria-verde-xuan-thien-vietnam-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 12:53:55 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/acciaieria-verde-xuan-thien-vietnam-vi.mp3" length="682125" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Công suất sản xuất: tổ hợp sẽ đạt 9,5 triệu tấn thép xanh mỗi năm tr...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Việt Nam đặt cược vào kinh tế biển xanh đến năm 2030</title>
+      <description>Những Điểm Chính Tiềm năng điện gió ngoài khơi: ước tính khoảng 600 GW công suất kỹ t...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/kinh-te-bien-xanh-viet-nam/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/vietnam-economia-marittima-verde-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 12:21:01 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/vietnam-economia-marittima-verde-vi.mp3" length="973005" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Tiềm năng điện gió ngoài khơi: ước tính khoảng 600 GW công suất kỹ t...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>EGAT Thái Lan: Bê tông bền vững từ tro than</title>
+      <description>Những Điểm Chính Tái sử dụng vật liệu: EGAT đã tái sử dụng hơn 28 triệu tấn tro trong...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/be-tong-ben-vung-tro-than/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/egat-green-i-cemento-sostenibile-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 12:17:25 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/egat-green-i-cemento-sostenibile-vi.mp3" length="729933" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Tái sử dụng vật liệu: EGAT đã tái sử dụng hơn 28 triệu tấn tro trong...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Thái Lan: thực phẩm dư thừa hóa thành tín chỉ carbon</title>
+      <description>Những Điểm Chính Con số: Năm 2024, Thái Lan tạo ra gần 10 triệu tấn rác thải thực phẩ...</description>
+      <link>https://noxmag.com/vi/am-thuc/tín-chỉ-carbon-thực-phẩm-dư-thừa/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/food-surplus-credit-thailandia-vi.mp3</guid>
+      <pubDate>Wed, 19 Aug 2026 11:58:49 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/food-surplus-credit-thailandia-vi.mp3" length="678765" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Con số: Năm 2024, Thái Lan tạo ra gần 10 triệu tấn rác thải thực phẩ...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>MMM Capital ra mắt mảng cho vay thế chấp tại Thái Lan</title>
+      <description>Những Điểm Chính Nhánh tài chính mới: MMM Capital thành lập MMM Mega Fin Holding với ...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/mmm-capital-cho-vay-the-chap-thai-lan/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/mmm-capital-mutui-thailandia-vi.mp3</guid>
+      <pubDate>Mon, 17 Aug 2026 22:05:30 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/mmm-capital-mutui-thailandia-vi.mp3" length="628845" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Nhánh tài chính mới: MMM Capital thành lập MMM Mega Fin Holding với ...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Singapore ra mắt Viện Tương lai Tài chính</title>
+      <description>Những Điểm Chính Thông báo chính thức: Phó Thủ tướng kiêm Chủ tịch MAS Gan Kim Yong đ...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/vien-tuong-lai-tai-chinh-singapore/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/singapore-future-finance-institute-vi.mp3</guid>
+      <pubDate>Mon, 17 Aug 2026 22:02:12 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/singapore-future-finance-institute-vi.mp3" length="760269" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Thông báo chính thức: Phó Thủ tướng kiêm Chủ tịch MAS Gan Kim Yong đ...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Singapore, SFF x SWITCH thủ phủ fintech toàn cầu</title>
+      <description>Những Điểm Chính Tăng trưởng sự kiện: từ 45.000 người tham dự năm 2018 (chỉ riêng SFF...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/singapore-thu-phu-fintech-toan-cau/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/singapore-fintech-festival-switch-vi.mp3</guid>
+      <pubDate>Mon, 17 Aug 2026 21:53:14 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/singapore-fintech-festival-switch-vi.mp3" length="804141" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Tăng trưởng sự kiện: từ 45.000 người tham dự năm 2018 (chỉ riêng SFF...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>FCA bổ nhiệm Obeid tại Abu Dhabi, liên minh Anh-UAE</title>
+      <description>Những Điểm Chính Bổ nhiệm chiến lược: Cơ quan Quản lý Tài chính Anh (FCA) đã bổ nhiệm...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/fca-bo-nhiem-obeid-abu-dhabi/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/fca-emirati-cooperazione-finanziaria-vi.mp3</guid>
+      <pubDate>Mon, 17 Aug 2026 21:33:30 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/fca-emirati-cooperazione-finanziaria-vi.mp3" length="706125" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Bổ nhiệm chiến lược: Cơ quan Quản lý Tài chính Anh (FCA) đã bổ nhiệm...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Ẩm thực du mục: khảo cổ hé lộ hành trình ẩm thực</title>
+      <description>Những Điểm Chính Phát hiện khảo cổ: Những chiếc vạc đồng có tuổi đời 2.700 năm tìm th...</description>
+      <link>https://noxmag.com/vi/am-thuc/am-thuc-du-muc-khao-co/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/cibo-nomade-storia-migrazioni-vi.mp3</guid>
+      <pubDate>Mon, 17 Aug 2026 20:09:58 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/cibo-nomade-storia-migrazioni-vi.mp3" length="854349" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Phát hiện khảo cổ: Những chiếc vạc đồng có tuổi đời 2.700 năm tìm th...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>AI mất kiểm soát: những vụ việc điên rồ nhất lịch sử</title>
+      <description>Những Điểm Chính Ngôn ngữ riêng: năm 2017, hai chatbot của Facebook mang tên Alice và...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/ai-mat-kiem-soat-lich-su/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/intelligenza-artificiale-episodi-bizzarri-storia-vi.mp3</guid>
+      <pubDate>Mon, 17 Aug 2026 12:42:29 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/intelligenza-artificiale-episodi-bizzarri-storia-vi.mp3" length="1077357" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Ngôn ngữ riêng: năm 2017, hai chatbot của Facebook mang tên Alice và...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Ares Design Project1: Pantera tái sinh tại Modena</title>
+      <description>Những Điểm Chính Nền tảng kỹ thuật: khung gầm và động cơ V10 5,2 lít của Lamborghini ...</description>
+      <link>https://noxmag.com/vi/dong-co-thiet-ke/ares-design-project1-pantera-tai-sinh/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/ares-design-project1-pantera-vi.mp3</guid>
+      <pubDate>Sat, 15 Aug 2026 15:22:06 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/ares-design-project1-pantera-vi.mp3" length="622221" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Nền tảng kỹ thuật: khung gầm và động cơ V10 5,2 lít của Lamborghini ...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>W Dubai Mina Seyahi: khách sạn điêu khắc bên Vịnh</title>
+      <description>Những Điểm Chính Cấu trúc: 31 tầng, 318 phòng và 27 suite, tất cả đều có tầm nhìn ra ...</description>
+      <link>https://noxmag.com/vi/dong-co-thiet-ke/w-dubai-mina-seyahi-khach-san/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/w-dubai-mina-seyahi-hotel-vi.mp3</guid>
+      <pubDate>Fri, 14 Aug 2026 15:56:48 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/w-dubai-mina-seyahi-hotel-vi.mp3" length="822285" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Cấu trúc: 31 tầng, 318 phòng và 27 suite, tất cả đều có tầm nhìn ra ...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Việt Nam tăng tốc 6G, thí điểm tại TP.HCM năm 2026</title>
+      <description>Những Điểm Chính Thí điểm đi trước: TP.HCM sẽ thử nghiệm 6G ngay từ năm 2026, trước k...</description>
+      <link>https://noxmag.com/vi/cong-nghe-ai/việt-nam-thí-điểm-6g-tp-hcm/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/vietnam-6g-ho-chi-minh-vi.mp3</guid>
+      <pubDate>Fri, 14 Aug 2026 12:23:02 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/vietnam-6g-ho-chi-minh-vi.mp3" length="1069965" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Thí điểm đi trước: TP.HCM sẽ thử nghiệm 6G ngay từ năm 2026, trước k...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Robot hình người: lô hàng tăng 272% năm 2026</title>
+      <description>Những Điểm Chính Tăng trưởng kỷ lục: Lô hàng robot hình người toàn cầu đạt 19.100 chi...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/robot-hinh-nguoi-lo-hang-2026/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/robot-umanoidi-mercato-cina-2026-vi.mp3</guid>
+      <pubDate>Thu, 13 Aug 2026 20:54:49 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/robot-umanoidi-mercato-cina-2026-vi.mp3" length="1101069" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Tăng trưởng kỷ lục: Lô hàng robot hình người toàn cầu đạt 19.100 chi...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Đất Hiếm: Việt Nam Và Australia Thách Thức Thế Độc Quyền Trung Quốc</title>
+      <description>Điểm Chính Trữ lượng và sản lượng: Việt Nam sở hữu 3,5 triệu tấn đất hiếm, đứng thứ s...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/đất-hiếm-việt-nam-australia/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/terre-rare-vietnam-australia-accordo-vi.mp3</guid>
+      <pubDate>Thu, 13 Aug 2026 19:41:11 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/terre-rare-vietnam-australia-accordo-vi.mp3" length="1006317" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Điểm Chính Trữ lượng và sản lượng: Việt Nam sở hữu 3,5 triệu tấn đất hiếm, đứng thứ s...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    <item>
+      <title>Thất Nghiệp Thanh Niên: 67 Triệu Người Không Có Việc Làm (ILO)</title>
+      <description>Những Điểm Chính Tỷ lệ thất nghiệp thanh niên toàn cầu: tăng lên 12,4%, tương đương 6...</description>
+      <link>https://noxmag.com/vi/tai-chinh-hub/thất-nghiệp-thanh-niên-ilo/</link>
+      <guid isPermaLink="true">https://noxmag.com/media-articoli/disoccupazione-giovanile-rapporto-ilo-vi.mp3</guid>
+      <pubDate>Thu, 13 Aug 2026 19:31:52 +0000</pubDate>
+      <enclosure url="https://noxmag.com/media-articoli/disoccupazione-giovanile-rapporto-ilo-vi.mp3" length="1070349" type="audio/mpeg"/>
+      <itunes:author>ANDREA MILANO AI</itunes:author>
+      <itunes:summary>Những Điểm Chính Tỷ lệ thất nghiệp thanh niên toàn cầu: tăng lên 12,4%, tương đương 6...</itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:05:00</itunes:duration>
+    </item>
+    </channel>
+</rss>

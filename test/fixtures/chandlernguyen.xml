@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>DIALØGUE Tiếng Việt — AI Tin tức hàng ngày</title>
+    <description>Podcast tin tức được tạo bởi trí tuệ nhân tạo, cập nhật mỗi ngày về công nghệ, AI, kinh doanh và xu hướng toàn cầu. Mỗi tập do AI tổng hợp từ các nguồn tin uy tín, trình bày dưới dạng đối thoại tự nhiên giữa hai người dẫn chương trình.</description>
+    <link>https://podcast.chandlernguyen.com/vi?utm_source=spotify&amp;utm_medium=podcast&amp;utm_campaign=daily</link>
+    <language>vi</language>
+    <itunes:author>DIALØGUE</itunes:author>
+    <itunes:summary>Podcast tin tức được tạo bởi trí tuệ nhân tạo, cập nhật mỗi ngày về công nghệ, AI, kinh doanh và xu hướng toàn cầu. Mỗi tập do AI tổng hợp từ các nguồn tin uy tín, trình bày dưới dạng đối thoại tự nhiên giữa hai người dẫn chương trình.</itunes:summary>
+    <itunes:type>episodic</itunes:type>
+    <itunes:owner>
+      <itunes:email>contact@chandlernguyen.com</itunes:email>
+    </itunes:owner>
+    <itunes:category text="News" />
+    <itunes:explicit>no</itunes:explicit>
+    <itunes:image href="https://vpi2h6dq1xigo8d6.public.blob.vercel-storage.com/dialogue-vi-daily-cover-5X6NT8NXBXqmFjvW8yRiijDD5koHQC.png" />
+    <item>
+      <title>Vương Triều Mới Lên Ngôi: Tây Ban Nha Phế Ngôi Argentina Tại Chung Kết World Cup 2026</title>
+      <guid isPermaLink="false">dialogue-9e64c3c8-ff0a-4606-99c3-1cd44a0a3886</guid>
+      <pubDate>Mon, 20 Jul 2026 16:35:48 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/d7711cd7-b7c9-46e6-bc22-5f5341b2dd2d/combined_20260720163108.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>556</itunes:duration>
+    </item>
+    <item>
+      <title>Sự trỗi dậy của Kimi K3: Bước ngoặt 2.8 nghìn tỷ tham số và ván cờ AI nguồn mở mới</title>
+      <guid isPermaLink="false">dialogue-b6df2b44-25d8-4e33-b8b8-58ed803e9c42</guid>
+      <pubDate>Thu, 16 Jul 2026 22:56:32 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/4bee50ef-64aa-459b-95ef-893ef7e1c26e/combined_20260716225224.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1003</itunes:duration>
+    </item>
+    <item>
+      <title>Bán Kết Trong Mơ World Cup 2026: Bản Lĩnh Nhà Vua Và Vũ Điệu Cuồng Nhiệt Của Bò Tót</title>
+      <guid isPermaLink="false">dialogue-dc2c6f24-31f9-482f-b68b-15c47a0160c7</guid>
+      <pubDate>Thu, 16 Jul 2026 18:51:37 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/87d31798-d729-4060-acb2-7103cf5b0556/combined_20260716184014.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1069</itunes:duration>
+    </item>
+    <item>
+      <title>Đại Chiến Silicon Valley: Khi Đồng Minh Hóa Đối Thủ</title>
+      <guid isPermaLink="false">dialogue-39035c31-cabf-44ea-84a8-d276913c37a3</guid>
+      <pubDate>Mon, 13 Jul 2026 21:05:04 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/8d8f41c8-1ce4-4448-80ee-8b07078e2eaa/combined_20260713210017.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1104</itunes:duration>
+    </item>
+    <item>
+      <title>Tiếng Còi Báo Động &quot;We Must Act Now&quot;: Khi 200 Bộ Óc Lớn Nhất Thế Giới Lo Sợ Thảm Họa Việc Làm Từ AI</title>
+      <guid isPermaLink="false">dialogue-66ff9d26-655d-46ff-889f-71dbb28029d3</guid>
+      <pubDate>Mon, 13 Jul 2026 21:56:01 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/74f0a7d8-4650-4555-80b6-31025de0b86a/combined_20260713215225.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>943</itunes:duration>
+    </item>
+    <item>
+      <title>Bão Công Nghệ: Giải Mã Muse Spark 1.1 và Bước Ngoặt Thương Mại của Meta</title>
+      <guid isPermaLink="false">dialogue-846275aa-445e-4f0e-b0cc-e1edee6fccdb</guid>
+      <pubDate>Thu, 09 Jul 2026 19:53:40 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/328c3cff-3c3b-4d39-bfea-ac44c974bfc2/combined_20260709194851.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1153</itunes:duration>
+    </item>
+    <item>
+      <title>Khi Token AI Giống Như Dòng Điện: Phân Tích Cú Bẻ Lái Biểu Giá Giờ Cao Điểm Của DeepSeek</title>
+      <guid isPermaLink="false">dialogue-89b2b1e8-0a15-4bc4-a4e6-806654a99f82</guid>
+      <pubDate>Wed, 08 Jul 2026 22:45:29 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/3d93c644-b956-4083-93f8-bc38e6b9f95c/combined_20260708224203.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1008</itunes:duration>
+    </item>
+    <item>
+      <title>Đêm Địa Chấn World Cup: Khi Haaland Hủy Diệt Vũ Công Samba Và Tam Sư Bóp Nghẹt Chảo Lửa Azteca</title>
+      <guid isPermaLink="false">dialogue-ceb20472-465c-496c-b889-69d2b4af9f0b</guid>
+      <pubDate>Tue, 07 Jul 2026 00:30:01 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/819842a0-7acb-4a41-9fd2-b086263fcf2a/combined_20260707002629.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1077</itunes:duration>
+    </item>
+    <item>
+      <title>Khi Siêu AI Bị &apos;Rút &quot;Phích&quot;: Câu Chuyện Claude Fable 5 Và Gót Chân Achilles Của Toàn Ngành Công Nghệ</title>
+      <guid isPermaLink="false">dialogue-0f9c11c6-cc3f-43af-bd49-0bbba047a8fc</guid>
+      <pubDate>Thu, 02 Jul 2026 20:27:02 GMT</pubDate>
+      <enclosure url="https://storage.googleapis.com/dialogue-podcast-audio/1364deff-d593-4475-8684-be0b685cc010/combined_20260702202256.mp3" length="0" type="audio/mpeg" />
+      <itunes:duration>1130</itunes:duration>
+    </item>
+  </channel>
+</rss>

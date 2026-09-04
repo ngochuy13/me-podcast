@@ -365,12 +365,11 @@ class _RootShellState extends State<RootShell> {
   void _openPlayer() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            PlayerPage(
-              player: widget.player,
-              library: widget.library,
-              backend: backend,
-            ),
+        builder: (_) => PlayerPage(
+          player: widget.player,
+          library: widget.library,
+          backend: backend,
+        ),
       ),
     );
   }

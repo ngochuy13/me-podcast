@@ -172,57 +172,57 @@ class _SourcePageState extends State<SourcePage> {
                 valueListenable: widget.backend.healthy,
                 builder: (context, healthy, _) => sources.isEmpty
                     ? EmptyView(
-                      icon: Icons.filter_alt_off_outlined,
-                      message: 'Không có nguồn nào khớp.',
-                      hint: hiddenCount > 0 && !_showHidden
-                          ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
-                          : 'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
-                      action: hiddenCount > 0 && !_showHidden
-                          ? FilledButton.tonalIcon(
-                              onPressed: () =>
-                                  setState(() => _showHidden = true),
-                              icon: const Icon(Icons.visibility_outlined),
-                              label: const Text('Xem nguồn đã ẩn'),
-                            )
-                          : TextButton(
-                              onPressed: () {
-                                _search.clear();
-                                setState(() => _query = '');
-                              },
-                              child: const Text('Xoá bộ lọc'),
+                        icon: Icons.filter_alt_off_outlined,
+                        message: 'Không có nguồn nào khớp.',
+                        hint: hiddenCount > 0 && !_showHidden
+                            ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
+                            : 'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
+                        action: hiddenCount > 0 && !_showHidden
+                            ? FilledButton.tonalIcon(
+                                onPressed: () =>
+                                    setState(() => _showHidden = true),
+                                icon: const Icon(Icons.visibility_outlined),
+                                label: const Text('Xem nguồn đã ẩn'),
+                              )
+                            : TextButton(
+                                onPressed: () {
+                                  _search.clear();
+                                  setState(() => _query = '');
+                                },
+                                child: const Text('Xoá bộ lọc'),
+                              ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.loose,
+                          0,
+                          AppSpace.loose,
+                          AppSpace.section,
+                        ),
+                        children: [
+                          for (var i = 0; i < sources.length; i++) ...[
+                            _SourceTile(
+                              source: sources[i],
+                              selected: sources[i].id == widget.current.id,
+                              hidden: _isHidden(sources[i]),
+                              healthy: healthy,
+                              onTap: () => _switchSource(sources[i]),
+                              // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
+                              // hết đường quay lại đổi nguồn khác.
+                              onToggleHidden: sources[i].id == widget.current.id
+                                  ? null
+                                  : () => _setHidden(
+                                      sources[i],
+                                      !_isHidden(sources[i]),
+                                    ),
                             ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpace.loose,
-                        0,
-                        AppSpace.loose,
-                        AppSpace.section,
-                      ),
-                      children: [
-                        for (var i = 0; i < sources.length; i++) ...[
-                          _SourceTile(
-                            source: sources[i],
-                            selected: sources[i].id == widget.current.id,
-                            hidden: _isHidden(sources[i]),
-                            healthy: healthy,
-                            onTap: () => _switchSource(sources[i]),
-                            // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
-                            // hết đường quay lại đổi nguồn khác.
-                            onToggleHidden: sources[i].id == widget.current.id
-                                ? null
-                                : () => _setHidden(
-                                    sources[i],
-                                    !_isHidden(sources[i]),
-                                  ),
-                          ),
-                          if (i != sources.length - 1)
-                            const SizedBox(height: 8),
+                            if (i != sources.length - 1)
+                              const SizedBox(height: 8),
+                          ],
                         ],
-                      ],
-                    ),
-                ),
+                      ),
               ),
+            ),
           ],
         ),
       ),

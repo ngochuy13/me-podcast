@@ -125,14 +125,13 @@ class _DetailPageState extends State<DetailPage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            PlayerPage(
-              player: widget.player,
-              library: widget.library,
-              // Trang chi tiết có sẵn backend — truyền để player sheet nạp được
-              // toàn bộ tập của kênh.
-              backend: widget.backend,
-            ),
+        builder: (_) => PlayerPage(
+          player: widget.player,
+          library: widget.library,
+          // Trang chi tiết có sẵn backend — truyền để player sheet nạp được
+          // toàn bộ tập của kênh.
+          backend: widget.backend,
+        ),
       ),
     );
   }

@@ -68,10 +68,8 @@ class Prefs {
     return ThemeMode.values.asNameMap()[v];
   }
 
-  Future<void> setThemeMode(ThemeMode? m) => _sp.setString(
-    _kThemeMode,
-    m == null ? '' : m.name,
-  );
+  Future<void> setThemeMode(ThemeMode? m) =>
+      _sp.setString(_kThemeMode, m == null ? '' : m.name);
 
   /// Id các nguồn người dùng đã giấu khỏi màn chọn nguồn.
   ///

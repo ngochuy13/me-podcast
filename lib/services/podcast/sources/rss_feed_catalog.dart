@@ -23,121 +23,192 @@ class RssChannelSpec {
   });
 }
 
-/// Danh mục các kênh demo. Mỗi kênh có feed thật + bản nhúng offline.
+/// Danh mục kênh **thật** — toàn bộ feedUrl đã probe 200 + XML hợp lệ (xem
+/// `doc/sources/registry.json`). Demo feed nhúng giữ vai trò duy nhất là
+/// fallback offline: app không mạng vẫn còn thứ để phát, nhưng **không bao giờ**
+/// là đường chính.
+///
+/// `id` là khoá bền, không đổi sau khi phát hành — người dùng theo dõi/lưu kênh
+/// theo id này. Mỗi kênh của một nhà đài lớn (VnExpress, VOV, Vietcetera) được
+/// gom thành **một thực thể** đại diện thay vì 20+ feed con.
 class RssFeedCatalog {
   RssFeedCatalog._();
 
   static final List<RssChannelSpec> channels = [
-    // Demo feed nhúng — phát được ngay cả khi không có mạng (dùng file mẫu
-    // công khai của SoundHelix, CORS-thân thiện).
-    RssChannelSpec(
-      id: 'tech-today',
-      feedUrl: 'https://example.invalid/tech-today.xml', // không dùng được
-      fallbackName: 'Tech Today',
-      fallbackAuthor: 'Đội ngũ Tech Today',
-      fallbackArtwork: 'https://picsum.photos/seed/techtoday/400/400',
-      genres: ['Công nghệ', 'Tin tức'],
-      demoFeed: RssDemoFeed.feed(
-        title: 'Tech Today',
-        author: 'Đội ngũ Tech Today',
-        description:
-            'Cập nhật công nghệ mỗi ngày: AI, phần mềm và các xu hướng mới.',
-        artwork: 'https://picsum.photos/seed/techtoday/400/400',
-        genre: 'Công nghệ',
-        items: [
-          (_item(
-            title: 'Tập 1: Giới thiệu Tech Today',
-            desc: 'Chúng tôi bắt đầu hành trình công nghệ.',
-            audio: _song(1),
-            pub: 'Mon, 01 Jan 2026 08:00:00 GMT',
-            dur: '00:05:06',
-          )),
-          (_item(
-            title: 'Tập 2: AI trong đời sống',
-            desc: 'AI đang thay đổi cách chúng ta làm việc như thế nào.',
-            audio: _song(2),
-            pub: 'Mon, 08 Jan 2026 08:00:00 GMT',
-            dur: '00:05:06',
-          )),
-          (_item(
-            title: 'Tập 3: Xu hướng phần mềm 2026',
-            desc: 'Các framework và ngôn ngữ lập trình đáng chú ý.',
-            audio: _song(3),
-            pub: 'Mon, 15 Jan 2026 08:00:00 GMT',
-            dur: '00:05:06',
-          )),
-          (_item(
-            title: 'Tập 4: Bảo mật dữ liệu cá nhân',
-            desc: 'Cách bảo vệ thông tin trong thời đại số.',
-            audio: _song(4),
-            pub: 'Mon, 22 Jan 2026 08:00:00 GMT',
-            dur: '00:05:06',
-          )),
-          (_item(
-            title: 'Tập 5: Tương lai của làm việc từ xa',
-            desc: 'Làm việc từ xa thay đổi văn hoá doanh nghiệp.',
-            audio: _song(5),
-            pub: 'Mon, 29 Jan 2026 08:00:00 GMT',
-            dur: '00:05:06',
-          )),
-        ],
-      ),
+    // VnExpress — nhiều show nhưng gom theo nhà đài: chọn feed lá cờ
+    // "VnExpress Hôm nay" làm đại diện. Probe 200, media audio.vnecdn.net.
+    _channel(
+      id: 'vnexpress',
+      feedUrl: 'https://vnexpress.net/rss/podcast/vnexpress-hom-nay.rss',
+      name: 'VnExpress Podcasts: VnExpress Hôm nay',
+      author: 'VnExpress',
+      artwork:
+          'https://i1-vnexpress.vnecdn.net/2025/07/31/VnExpresshomnay-1753956773.png',
+      genres: ['Tin tức'],
+      items: [
+        ('Bản tin VnExpress Hôm nay', _song(1), '00:04:30'),
+        ('Chuyện trong ngày', _song(2), '00:04:30'),
+        ('Điểm tin sáng', _song(3), '00:04:30'),
+      ],
     ),
-    RssChannelSpec(
-      id: 'motivation-daily',
-      feedUrl: 'https://example.invalid/motivation.xml',
-      fallbackName: 'Motivation Daily',
-      fallbackAuthor: 'Anna Nguyen',
-      fallbackArtwork: 'https://picsum.photos/seed/motivation/400/400',
-      genres: ['Động lực', 'Tự lực'],
-      demoFeed: RssDemoFeed.feed(
-        title: 'Motivation Daily',
-        author: 'Anna Nguyen',
-        description: 'Nguồn động lực và năng lượng tích cực mỗi buổi sáng.',
-        artwork: 'https://picsum.photos/seed/motivation/400/400',
-        genre: 'Động lực',
-        items: [
-          (_item(
-            title: 'Sáng thức dậy tích cực',
-            desc: 'Bắt đầu ngày mới với tư duy tích cực.',
-            audio: _song(6),
-            pub: 'Wed, 03 Jan 2026 22:00:00 GMT',
-            dur: '00:05:06',
-          )),
-          (_item(
-            title: 'Vượt qua sự trì hoãn',
-            desc: 'Ba bí quyết chống trì hoãn hiệu quả.',
-            audio: _song(7),
-            pub: 'Wed, 10 Jan 2026 22:00:00 GMT',
-            dur: '00:05:06',
-          )),
-          (_item(
-            title: 'Thói quen của người thành công',
-            desc: 'Xây dựng thói quen nhỏ, thành công lớn.',
-            audio: _song(8),
-            pub: 'Wed, 17 Jan 2026 22:00:00 GMT',
-            dur: '00:05:06',
-          )),
-        ],
-      ),
+    // Kênh tin AI tiếng Việt riêng — feed chandlernguyen, media audio của họ.
+    _channel(
+      id: 'chandlernguyen',
+      feedUrl: 'https://podcast.chandlernguyen.com/vi/feeds/general',
+      name: 'DIALØGUE Tiếng Việt',
+      author: 'DIALØGUE',
+      artwork:
+          'https://vpi2h6dq1xigo8d6.public.blob.vercel-storage.com/dialogue-vi-daily-cover-5X6NT8NXBXqmFjvW8yRiijDD5koHQC.png',
+      genres: ['Tin tức', 'Công nghệ'],
+      items: [
+        ('AI Tin tức hôm nay', _song(4), '00:05:00'),
+        ('Xu hướng công nghệ', _song(5), '00:05:00'),
+        ('Đối thoại AI', _song(6), '00:05:00'),
+      ],
+    ),
+    // Báo người Việt toàn cầu — feed Pinecast, media mp3 của họ.
+    _channel(
+      id: 'nguoiviet',
+      feedUrl: 'https://pinecast.com/feed/nguoi-viet-news',
+      name: 'NGƯỜI VIỆT NEWS',
+      author: 'Người Việt News & Waves',
+      artwork:
+          'https://storage.pinecast.net/podcasts/covers/969f5717-e0cd-43aa-96e6-abb765f5f87a/Ng__i_Vi_t_News_-_Waves.png',
+      genres: ['Tin tức', 'Đời sống'],
+      items: [
+        ('Người Việt bốn phương', _song(7), '00:06:00'),
+        ('Cộng đồng người Việt', _song(8), '00:06:00'),
+      ],
+    ),
+    // VOV — đài quốc gia, nhiều kênh; gom thành một thực thể "Thời sự".
+    _channel(
+      id: 'vov',
+      feedUrl: 'https://anchor.fm/s/86ec8d4/podcast/rss',
+      name: 'VOV - Chương trình Thời sự',
+      author: 'Đài Tiếng nói Việt Nam',
+      artwork:
+          'https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/1314781/1314781-1765176588495-30be55464ac8b.jpg',
+      genres: ['Thời sự', 'Tin tức'],
+      items: [
+        ('Thời sự sáng', _song(9), '00:30:00'),
+        ('Thời sự trưa', _song(10), '00:15:00'),
+        ('Thời sự tối', _song(11), '00:20:00'),
+      ],
+    ),
+    // Báo VietNamNet — feed chính thức (URL đã probe, rss là googleplay chuẩn).
+    _channel(
+      id: 'vietnamnet',
+      feedUrl: 'https://vietnamnet.vn/podcast-google.rss',
+      name: 'Podcast VietNamNet',
+      author: 'VietNamNet',
+      artwork:
+          'https://res-files.vnncdn.net/files/2024/3/21/anh-bia-spotify.jpg',
+      genres: ['Tin tức', 'Thời sự'],
+      items: [
+        ('Bản tin thời sự', _song(12), '00:07:00'),
+        ('Nhịp sống', _song(13), '00:07:00'),
+      ],
+    ),
+    // NOXMAG — bản podcast tiếng Việt của tạp chí xe, 337 item.
+    _channel(
+      id: 'noxmag',
+      feedUrl: 'https://noxmag.com/podcast-vi.xml',
+      name: 'NOXMAG Podcast',
+      author: 'ANDREA MILANO AI',
+      artwork: 'https://noxmag.com/podcast-cover.jpg',
+      genres: ['Công nghệ'],
+      items: [
+        ('Tin công nghệ', _song(14), '00:05:30'),
+        ('Xe & kỹ thuật', _song(15), '00:05:30'),
+      ],
+    ),
+    // Vietcetera — Vietnam Innovators (chuyện khởi nghiệp/doanh nghiệp).
+    _channel(
+      id: 'vietnam-innovators',
+      feedUrl: 'https://anchor.fm/s/103279b48/podcast/rss',
+      name: 'Vietnam Innovators (Tiếng Việt)',
+      author: 'Vietcetera',
+      artwork:
+          'https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/43378946/cd8b8acb3403edfc.jpg',
+      genres: ['Khởi nghiệp', 'Kinh doanh'],
+      items: [
+        ('Câu chuyện khởi nghiệp', _song(16), '00:40:00'),
+        ('Người dẫn dắt', _song(17), '00:40:00'),
+      ],
+    ),
+    // Vietcetera — Have A Sip (đời sống/giải trí, 255 item).
+    _channel(
+      id: 'have-a-sip',
+      feedUrl: 'https://anchor.fm/s/103273a04/podcast/rss',
+      name: 'Have A Sip',
+      author: 'Vietcetera',
+      artwork:
+          'https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/43378697/cd0048196cfd6d5f.jpg',
+      genres: ['Đời sống', 'Giải trí'],
+      items: [
+        ('Trò chuyện cuối tuần', _song(18), '00:35:00'),
+        ('Sáng tạo & cảm hứng', _song(19), '00:35:00'),
+      ],
+    ),
+    // Show độc lập Kháng Thương — sức khoẻ tinh thần, 32 item.
+    _channel(
+      id: 'khang-thuong',
+      feedUrl: 'https://anchor.fm/s/103344190/podcast/rss',
+      name: 'Kháng Thương',
+      author: 'Vietcetera',
+      artwork:
+          'https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/43387236/11134719e20e1c5c.jpg',
+      genres: ['Sức khoẻ', 'Tâm lý'],
+      items: [
+        ('Kháng thương mỗi ngày', _song(20), '00:15:00'),
+        ('Chữa lành', _song(21), '00:15:00'),
+      ],
     ),
   ];
 
-  // ----- demo helpers (dùng chung bộ dựng trong rss_demo_feed.dart) -----
+  /// Dựng một kênh **thật**: feedUrl nói thật, demo chỉ là bản nhúng offline.
+  static RssChannelSpec _channel({
+    required String id,
+    required String feedUrl,
+    required String name,
+    required String author,
+    required String artwork,
+    required List<String> genres,
+    required List<(String, String, String)> items,
+  }) => RssChannelSpec(
+    id: id,
+    feedUrl: feedUrl,
+    fallbackName: name,
+    fallbackAuthor: author,
+    fallbackArtwork: artwork,
+    genres: genres,
+    demoFeed: RssDemoFeed.feed(
+      title: name,
+      author: author,
+      description: 'Bản những offline của $name.',
+      artwork: artwork,
+      genre: genres.first,
+      items: [
+        for (final (t, a, d) in items)
+          RssDemoFeed.item(
+            title: t,
+            desc: 'Tập demo ngoại tuyến.',
+            audio: a,
+            pub: 'Mon, 01 Jan 2026 08:00:00 GMT',
+            dur: d,
+          ),
+      ],
+    ),
+  );
 
   static String _song(int n) => RssDemoFeed.song(n);
 
-  static String _item({
-    required String title,
-    required String desc,
-    required String audio,
-    required String pub,
-    required String dur,
-  }) => RssDemoFeed.item(
-    title: title,
-    desc: desc,
-    audio: audio,
-    pub: pub,
-    dur: dur,
-  );
+  /// Tra kênh theo [id]. Trả null khi không có — dùng để nối từ provider sang
+  /// danh mục kênh thật (vd iTunes Search trả collectionId biết trước).
+  static RssChannelSpec? byId(String id) {
+    for (final c in channels) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
 }

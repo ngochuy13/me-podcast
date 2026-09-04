@@ -122,7 +122,10 @@ class _PlayerEpisodeSheetState extends State<_PlayerEpisodeSheet> {
       // toàn bộ vì một lần tải hỏng.
       return SizedBox(
         height: 220,
-        child: ErrorView(message: ErrorView.friendly(_error!), onRetry: _loadAll),
+        child: ErrorView(
+          message: ErrorView.friendly(_error!),
+          onRetry: _loadAll,
+        ),
       );
     }
     final list = _all;
@@ -141,10 +144,7 @@ class _PlayerEpisodeSheetState extends State<_PlayerEpisodeSheet> {
     return ListView(
       children: [
         if (queue.isNotEmpty)
-          SectionHeader(
-            title: 'Sắp phát',
-            trailingText: '${queue.length} tập',
-          ),
+          SectionHeader(title: 'Sắp phát', trailingText: '${queue.length} tập'),
         for (final e in queue)
           _QueueEntry(episode: e, onTap: () => _queuePlay(e)),
         const SizedBox(height: AppSpace.normal),
@@ -180,14 +180,19 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.section, 6, AppSpace.loose, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.section,
+        6,
+        AppSpace.loose,
+        0,
+      ),
       child: Row(
         children: [
           Text(
             'Danh sách tập',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const Spacer(),
           IconButton(

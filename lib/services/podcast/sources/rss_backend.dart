@@ -16,11 +16,12 @@ import 'rss_parser.dart';
 /// Nhận danh mục kênh qua constructor để nhiều nguồn RSS khác nhau (mỗi nguồn
 /// một bộ kênh) dùng chung một client — giống plugin nguồn của bản chữ.
 class RssBackend extends PodcastBackend {
-  RssBackend({List<RssChannelSpec>? channels})
-    : channels = channels ?? RssFeedCatalog.channels;
+  RssBackend({List<RssChannelSpec>? channels, http.Client? client})
+    : channels = channels ?? RssFeedCatalog.channels,
+      _client = client ?? http.Client();
 
   final List<RssChannelSpec> channels;
-  final http.Client _client = http.Client();
+  final http.Client _client;
   static const _timeout = Duration(seconds: 12);
 
   @override
@@ -59,6 +60,16 @@ class RssBackend extends PodcastBackend {
     final raw = await _loadFeed(spec);
     final parsed = RssParser.parse(raw, spec);
     return parsed?.podcast;
+  }
+
+  /// Parse kênh thành [Podcast] **không đụng mạng** — dùng bản nhúng demo nếu
+  /// chưa/không tải được feed. Trả [Podcast.unknown] nếu body cũng hỏng nốt.
+  ///
+  /// Dùng bởi [ItunesBackend] để dựng bìa/nhãn kênh nổi bật từ danh mục nhanh,
+  /// không phải chờ mạng.
+  Podcast channelPodcast(RssChannelSpec spec) {
+    final parsed = RssParser.parse(spec.demoFeed, spec);
+    return parsed?.podcast ?? Podcast.unknown;
   }
 
   Future<String?> _fetch(String url) async {

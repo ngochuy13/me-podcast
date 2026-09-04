@@ -16,24 +16,29 @@ Future<LibraryStore> _store() async {
 }
 
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-  MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child))),
+  MaterialApp(
+    home: Scaffold(body: SingleChildScrollView(child: child)),
+  ),
 );
 
 void main() {
-  testWidgets('Thư viện: thư viện rỗng thì có lối đi tiếp, không phải bảng số 0', (
+  testWidgets(
+    'Thư viện: thư viện rỗng thì có lối đi tiếp, không phải bảng số 0',
+    (tester) async {
+      var explored = 0;
+      await _pump(
+        tester,
+        LibrarySection(library: await _store(), onExplore: () => explored++),
+      );
+      expect(find.text('Chưa có gì trong thư viện'), findsOneWidget);
+      await tester.tap(find.text('Tìm kênh để nghe'));
+      expect(explored, 1, reason: 'nút thoát ngõ cụt phải chạy');
+    },
+  );
+
+  testWidgets('Giao diện: đủ 3 lựa chọn và bấm là báo lên trên', (
     tester,
   ) async {
-    var explored = 0;
-    await _pump(
-      tester,
-      LibrarySection(library: await _store(), onExplore: () => explored++),
-    );
-    expect(find.text('Chưa có gì trong thư viện'), findsOneWidget);
-    await tester.tap(find.text('Tìm kênh để nghe'));
-    expect(explored, 1, reason: 'nút thoát ngõ cụt phải chạy');
-  });
-
-  testWidgets('Giao diện: đủ 3 lựa chọn và bấm là báo lên trên', (tester) async {
     final mode = ValueNotifier<ThemeMode?>(null);
     ThemeMode? picked;
     var called = false;

@@ -18,8 +18,7 @@ class _StubBackend extends PodcastBackend {
   @override
   Future<PodcastList> fetchFresh() async => PodcastList.empty();
   @override
-  Future<PodcastList> fetchMore({String? cursor}) async =>
-      PodcastList.empty();
+  Future<PodcastList> fetchMore({String? cursor}) async => PodcastList.empty();
   @override
   Future<Podcast> fetchPodcast(String id) async => Podcast.unknown;
   @override

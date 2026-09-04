@@ -1,0 +1,10 @@
+
+
+
+{
+ "resultCount":1,
+ "results": [
+{"wrapperType":"track", "kind":"podcast", "collectionId":1734766380, "trackId":1734766380, "artistName":"Vietcetera", "collectionName":"Kháng Thương", "trackName":"Kháng Thương", "collectionCensoredName":"Kháng Thương", "trackCensoredName":"Kháng Thương", "collectionViewUrl":"https://podcasts.apple.com/us/podcast/kh%C3%A1ng-th%C6%B0%C6%A1ng/id1734766380?uo=4", "feedUrl":"https://anchor.fm/s/103344190/podcast/rss", "trackViewUrl":"https://podcasts.apple.com/us/podcast/kh%C3%A1ng-th%C6%B0%C6%A1ng/id1734766380?uo=4", "artworkUrl30":"https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/6f/cb/b7/6fcbb7cd-4251-4695-b8b8-ed97f118c1aa/mza_16107411093923478542.jpg/30x30bb.jpg", "artworkUrl60":"https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/6f/cb/b7/6fcbb7cd-4251-4695-b8b8-ed97f118c1aa/mza_16107411093923478542.jpg/60x60bb.jpg", "artworkUrl100":"https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/6f/cb/b7/6fcbb7cd-4251-4695-b8b8-ed97f118c1aa/mza_16107411093923478542.jpg/100x100bb.jpg", "collectionPrice":0.00, "trackPrice":0.00, "collectionHdPrice":0, "releaseDate":"2026-09-03T13:00:00Z", "collectionExplicitness":"notExplicit", "trackExplicitness":"explicit", "trackCount":31, "trackTimeMillis":1119, "country":"USA", "currency":"USD", "primaryGenreName":"Mental Health", "contentAdvisoryRating":"Explicit", "artworkUrl600":"https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/6f/cb/b7/6fcbb7cd-4251-4695-b8b8-ed97f118c1aa/mza_16107411093923478542.jpg/600x600bb.jpg", "genreIds":["1517", "26", "1512"], "genres":["Mental Health", "Podcasts", "Health & Fitness"]}]
+}
+
+
