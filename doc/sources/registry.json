@@ -88,5 +88,101 @@
     "latencyMs": 0,
     "inApp": false,
     "notes": "Feed https://pinecast.com/feed/nguoi-viet-news 200 + XML hợp lệ. Tin tức người Việt toàn cầu."
+  },
+  {
+    "id": "vov",
+    "name": "VOV (Đài Tiếng nói VN)",
+    "baseUrl": "https://anchor.fm",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Feed VOV Thời sự anchor.fm/s/86ec8d4 200 + 7746 item. Nhiều kênh VOV (rong fan nhà đài) — dedupe 1 entity."
+  },
+  {
+    "id": "vietnamnet",
+    "name": "VietnamNet Podcast",
+    "baseUrl": "https://vietnamnet.vn",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "podcast-google.rss 200 + XML, ít item (1) — feed chính của báo lớn."
+  },
+  {
+    "id": "noxmag",
+    "name": "NOXMAG Podcast VN",
+    "baseUrl": "https://noxmag.com",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "noxmag.com/podcast-vi.xml 200 + 337 item."
+  },
+  {
+    "id": "vietnam-innovators",
+    "name": "Vietnam Innovators (Vietcetera)",
+    "baseUrl": "https://anchor.fm",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "anchor.fm/s/103279b48 200 + 168 item. Brand Vietcetera."
+  },
+  {
+    "id": "have-a-sip",
+    "name": "Have A Sip",
+    "baseUrl": "https://anchor.fm",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "anchor.fm/s/103273a04 200 + 255 item. Show độc lập."
+  },
+  {
+    "id": "khang-thuong",
+    "name": "Kháng Thương",
+    "baseUrl": "https://anchor.fm",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "anchor.fm/s/103344190 200 + 32 item. Show độc lập."
   }
 ]

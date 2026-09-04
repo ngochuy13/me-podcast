@@ -1,11 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import 'pages/account_page.dart';
-import 'pages/download_page.dart';
 import 'pages/home_page.dart';
 import 'pages/listening_page.dart';
 import 'pages/player_page.dart';
+import 'pages/settings_page.dart';
 import 'pages/source_page.dart';
 import 'services/download/download_service.dart';
 import 'services/library/library_store.dart';
@@ -287,8 +286,7 @@ class _RootShellState extends State<RootShell> {
       label: 'Đang nghe',
     ),
     (icon: Icons.storage_outlined, active: Icons.storage, label: 'Nguồn'),
-    (icon: Icons.person_outline, active: Icons.person, label: 'Tài khoản'),
-    (icon: Icons.download_outlined, active: Icons.download, label: 'Tải xuống'),
+    (icon: Icons.settings_outlined, active: Icons.settings, label: 'Cài đặt'),
   ];
 
   void _select(int i) {
@@ -324,19 +322,15 @@ class _RootShellState extends State<RootShell> {
       backend: backend,
       onSwitch: widget.onSwitchSource,
     ),
-    3 => AccountPage(
-      library: widget.library,
-      theme: widget.themeMode,
-      onThemeMode: widget.onThemeMode,
-      // Chưa có gì trong thư viện thì nút thoát ngõ cụt phải đưa về tab Mới.
-      onExplore: () => _select(0),
-    ),
-    _ => DownloadPage(
+    _ => SettingsPage(
       library: widget.library,
       player: widget.player,
       downloads: widget.downloads,
       prefs: widget.prefs,
-      backend: backend,
+      themeMode: widget.themeMode,
+      onThemeMode: widget.onThemeMode,
+      // Chưa có gì trong thư viện thì nút thoát ngõ cụt phải đưa về tab Mới.
+      onExplore: () => _select(0),
     ),
   };
 

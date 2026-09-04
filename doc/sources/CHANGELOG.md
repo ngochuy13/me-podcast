@@ -10,3 +10,14 @@
 - **chandlernguyen-dialogue** — mới, healthy. Feed 200 + XML. Kênh tin AI tiếng Việt riêng.
 - **nguoiviet-waves** — mới, healthy. Feed 200 + XML. Tin người Việt toàn cầu.
 - toi-ke (VnExpress) verify 200 — dedupe vào `vnexpress-rss` (cùng nhà đài). Còn thiếu ~4 nữa.
+
+## 2026-09-04 (lượt 3)
+- **vov** — mới healthy. Feed VOV Thời sự 200 (7746 item). Dedupe các kênh VOV theo nhà đài.
+- **vietnamnet** — mới healthy. Báo lớn, feed 200.
+- **noxmag** — mới healthy. 337 item.
+- **vietnam-innovators** — mới healthy. Brand Vietcetera, 168 item.
+- Đạt **10 nguồn** (4 healthy cũ + 3 public + itunes-search + ...). Backend app vẫn fallback feed demo — nối feed thật là MODE=implement.
+
+## 2026-09-04 (lượt 3, tiếp)
+- **have-a-sip** — mới healthy (255 item). **khang-thuong** — mới healthy (32 item). Show độc lập.
+- Đạt **10 healthy** (mục tiêu ≥10). Backend app vẫn fallback demo — chờ MODE=implement để nối feed thật.
