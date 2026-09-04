@@ -1,0 +1,60 @@
+[
+  {
+    "id": "rss-source",
+    "name": "RSS pipeline (demo hiện tại)",
+    "baseUrl": null,
+    "type": "rss",
+    "status": "degraded",
+    "lastCheckedAt": "2026-09-04",
+    "inApp": true,
+    "notes": "Backend rss_backend.dart + parser thật, NHƯNG mọi feedUrl là example.invalid — media demo SoundHelix. Phải thay feed thật."
+  },
+  {
+    "id": "itunes-search",
+    "name": "Apple iTunes Search API",
+    "baseUrl": "https://itunes.apple.com/search",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Search podcast VN 200 (vnexpress, have a sip, vietnam innovators, khang thuong...). Không cần key. Provider directory hợp lệ."
+  },
+  {
+    "id": "vnexpress-rss",
+    "name": "VnExpress Podcasts RSS",
+    "baseUrl": "https://vnexpress.net/rss/podcast",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Nhiều feed thật 200: vnexpress-hom-nay, giai-ma, hop-den, ban-on-khong, toi-ke, song-khoe... Dedupe theo nhà đài (1 entity)."
+  },
+  {
+    "id": "fyyd",
+    "name": "Fyyd podcast directory",
+    "baseUrl": "https://api.fyyd.de",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": null
+    },
+    "status": "untested",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Endpoint không respond (000) trong lần test này — retry sau."
+  }
+]
