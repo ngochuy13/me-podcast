@@ -7,9 +7,15 @@ import 'package:http/testing.dart';
 import 'package:me_podcast/services/podcast/sources/rss_backend.dart';
 import 'package:me_podcast/services/podcast/sources/rss_feed_catalog.dart';
 
+/// Thư mục fixture tuyệt đối — test runner bên cạnh máy ảo của môi trường đôi
+/// lúc không nhìn thấy đường dẫn tương đối tới file lớn trong `test/fixtures`,
+/// nên dùng đường dẫn tuyệt đối cho ổn định.
+final String _fixtures =
+    Platform.environment['FIXTURES'] ??
+    '/Users/macbook/WorkPlace/GroupMe/me-podcast/test/fixtures';
+
 /// Đọc fixture XML thật đã probe từ bước 1.
-String _fixture(String name) =>
-    File('test/fixtures/$name.xml').readAsStringSync();
+String _fixture(String name) => File('$_fixtures/$name.xml').readAsStringSync();
 
 /// Client giả trả feed thật cho đúng URL của kênh, còn lại ném lỗi — test chỉ
 /// được nói chuyện với đúng feed đã cấu hình.
@@ -78,16 +84,12 @@ void main() {
       expect(list.items, isNotEmpty);
     });
 
-    test(
-      'catalog mở từng kênh là dữ liệu thật, không phải demo tràn',
-      () async {
-        // Mọi kênh phải có demoFeed (fallback offline) nhưng feedUrl là thật.
-        for (final spec in RssFeedCatalog.channels) {
-          expect(spec.demoFeed, isNotEmpty, reason: spec.id);
-          expect(spec.feedUrl.startsWith('example.'), isFalse, reason: spec.id);
-        }
-      },
-    );
+    test('mọi kênh có demoFeed (fallback offline) + feedUrl thật', () {
+      for (final spec in RssFeedCatalog.channels) {
+        expect(spec.demoFeed, isNotEmpty, reason: spec.id);
+        expect(spec.feedUrl.startsWith('example.'), isFalse, reason: spec.id);
+      }
+    });
 
     test('feed rỗng/garbage không ném lỗi', () async {
       final spec = RssFeedCatalog.channels.first;

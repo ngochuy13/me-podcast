@@ -1,13 +1,13 @@
 [
   {
     "id": "rss-source",
-    "name": "RSS pipeline (demo hiện tại)",
+    "name": "RSS pipeline (feed thật)",
     "baseUrl": null,
     "type": "rss",
-    "status": "degraded",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Backend rss_backend.dart + parser thật, NHƯNG mọi feedUrl là example.invalid — media demo SoundHelix. Phải thay feed thật."
+    "notes": "Backend rss_backend.dart + parser thật. Đã thay hết feed example.invalid bằng feed thật đã probe (VnExpress, VOV, VietNamNet, DIALOGUE, NOXMAG, Vietcetera...). demoFeed chỉ còn là fallback offline, không bao giờ là đường chính."
   },
   {
     "id": "itunes-search",
@@ -22,8 +22,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "Search podcast VN 200 (vnexpress, have a sip, vietnam innovators, khang thuong...). Không cần key. Provider directory hợp lệ."
+    "inApp": true,
+    "notes": "Đã vào app làm provider directory (itunes-backend.dart + itunes_parser.dart + itunes_catalog.dart). Search trả kênh thật; kênh nổi bật VN được nối sẵn sang RSS. capabilities chỉ search+detail (không categories, không fetchMore)."
   },
   {
     "id": "vnexpress-rss",
@@ -38,8 +38,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "Nhiều feed thật 200: vnexpress-hom-nay, giai-ma, hop-den, ban-on-khong, toi-ke, song-khoe... Dedupe theo nhà đài (1 entity)."
+    "inApp": true,
+    "notes": "Gom theo nhà đài thành 1 entity 'vnexpress' (feed lá cờ vnexpress-hom-nay.rss, media audio.vnecdn.net). Trang /rss/podcast gốc là HTML directory, không phải feed."
   },
   {
     "id": "fyyd",
@@ -55,7 +55,7 @@
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
     "inApp": false,
-    "notes": "Endpoint không respond (000) trong lần test này — retry sau."
+    "notes": "Endpoint không respond (000) trong lần test này — retry sau. Không làm vào đợt này."
   },
   {
     "id": "chandlernguyen-dialogue",
@@ -70,8 +70,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "Feed https://podcast.chandlernguyen.com/vi/feeds/general 200 + XML hợp lệ. Kênh tin tức AI tiếng Việt riêng."
+    "inApp": true,
+    "notes": "Đã vào app id 'chandlernguyen' (feed /vi/feeds/general, media storage.googleapis.com)."
   },
   {
     "id": "nguoiviet-waves",
@@ -86,8 +86,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "Feed https://pinecast.com/feed/nguoi-viet-news 200 + XML hợp lệ. Tin tức người Việt toàn cầu."
+    "inApp": true,
+    "notes": "Đã vào app id 'nguoiviet' (pinecast feed, media pinecast.com/listen)."
   },
   {
     "id": "vov",
@@ -102,8 +102,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "Feed VOV Thời sự anchor.fm/s/86ec8d4 200 + 7746 item. Nhiều kênh VOV (rong fan nhà đài) — dedupe 1 entity."
+    "inApp": true,
+    "notes": "Đã vào app id 'vov' (feed VOV Thời sự anchor.fm/s/86ec8d4, title trong CDATA). Dedupe các kênh VOV theo nhà đài — 1 entity."
   },
   {
     "id": "vietnamnet",
@@ -118,8 +118,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "podcast-google.rss 200 + XML, ít item (1) — feed chính của báo lớn."
+    "inApp": true,
+    "notes": "Đã vào app id 'vietnamnet' (podcast-google.rss, media static-images.vnncdn.net)."
   },
   {
     "id": "noxmag",
@@ -134,8 +134,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "noxmag.com/podcast-vi.xml 200 + 337 item."
+    "inApp": true,
+    "notes": "Đã vào app id 'noxmag' (podcast-vi.xml, 337 item, media noxmag.com)."
   },
   {
     "id": "vietnam-innovators",
@@ -150,8 +150,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "anchor.fm/s/103279b48 200 + 168 item. Brand Vietcetera."
+    "inApp": true,
+    "notes": "Đã vào app id 'vietnam-innovators' (anchor.fm/s/103279b48)."
   },
   {
     "id": "have-a-sip",
@@ -166,8 +166,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "anchor.fm/s/103273a04 200 + 255 item. Show độc lập."
+    "inApp": true,
+    "notes": "Đã vào app id 'have-a-sip' (anchor.fm/s/103273a04, 255 item)."
   },
   {
     "id": "khang-thuong",
@@ -182,7 +182,7 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "anchor.fm/s/103344190 200 + 32 item. Show độc lập."
+    "inApp": true,
+    "notes": "Đã vào app id 'khang-thuong' (anchor.fm/s/103344190, 32 item)."
   }
 ]
