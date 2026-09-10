@@ -63,9 +63,11 @@ class AggregatedPodcasts {
   /// Hạn chờ riêng cho mỗi nguồn: một nguồn ì không được giữ cả trang chủ.
   static const Duration _kTimeout = Duration(seconds: 12);
 
-  /// Danh sách kênh cho trang chủ.
-  Future<AggregatedResult> fresh() =>
-      _gather((backend) => backend.fetchFresh().then((l) => l.items));
+  /// Danh sách kênh cho trang chủ — sắp theo ngày phát hành tập mới nhất.
+  Future<AggregatedResult> fresh() => _gather(
+    (backend) => backend.fetchFresh().then((l) => l.items),
+    sortByDate: true,
+  );
 
   /// Tìm kiếm, gom mọi nguồn đang bật **có hỗ trợ tìm**.
   Future<AggregatedResult> search(String keyword) => _gather(
@@ -76,6 +78,7 @@ class AggregatedPodcasts {
   Future<AggregatedResult> _gather(
     Future<List<Podcast>> Function(PodcastBackend backend) load, {
     bool Function(PodcastSource source)? only,
+    bool sortByDate = false,
   }) async {
     final lanes = [
       for (final s in sources)
@@ -101,12 +104,36 @@ class AggregatedPodcasts {
     }
 
     final failed = results.where((r) => r == null).length;
+    final items = PodcastMerger(
+      preferredSourceId: preferred?.id,
+    ).take(_interleave(results));
+    if (sortByDate) _applyDateOrder(items);
     return AggregatedResult(
-      items: PodcastMerger(
-        preferredSourceId: preferred?.id,
-      ).take(_interleave(results)),
+      items: items,
       scope: FeedScope(total: lanes.length, failed: failed),
     );
+  }
+
+  /// Sắp theo **ngày phát hành tập mới nhất**.
+  ///
+  /// Chỉ đảo chỗ những kênh *có* ngày, và trả chúng về đúng những ô mà chúng
+  /// đang chiếm; kênh không có ngày giữ nguyên vị trí xen kẽ vòng tròn.
+  ///
+  /// Vì sao không làm kiểu "có ngày lên trước, không ngày xuống cuối": nguồn
+  /// nào không trả ngày sẽ bị đẩy xuống đáy, tức là biến mất khỏi trang chủ —
+  /// đúng cái việc gom đa nguồn sinh ra để tránh.
+  static void _applyDateOrder(List<Podcast> batch) {
+    final slots = <int>[];
+    final dated = <Podcast>[];
+    for (var i = 0; i < batch.length; i++) {
+      if (batch[i].updatedAt == null) continue;
+      slots.add(i);
+      dated.add(batch[i]);
+    }
+    dated.sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!));
+    for (var i = 0; i < slots.length; i++) {
+      batch[slots[i]] = dated[i];
+    }
   }
 
   /// Trộn xen kẽ vòng tròn: mỗi nguồn góp một kênh rồi tới lượt nguồn sau.

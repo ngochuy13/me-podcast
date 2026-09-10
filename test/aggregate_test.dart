@@ -40,7 +40,12 @@ class _Fake extends PodcastBackend {
   Future<CategoryList> fetchCategories() async => CategoryList.empty();
 }
 
-Podcast channel(String name, {String author = 'Đài A', String? id}) => Podcast(
+Podcast channel(
+  String name, {
+  String author = 'Đài A',
+  String? id,
+  DateTime? updatedAt,
+}) => Podcast(
   id: id ?? name,
   name: name,
   slug: name,
@@ -48,6 +53,7 @@ Podcast channel(String name, {String author = 'Đài A', String? id}) => Podcast
   author: author,
   episodeCount: 0,
   artwork: const PodcastArtwork(),
+  updatedAt: updatedAt,
 );
 
 PodcastSource fakeSource(
@@ -205,6 +211,27 @@ void main() {
 
       expect(result.items, hasLength(1));
       expect(result.items.single.sourceCount, 2);
+    });
+  });
+
+  group('sắp theo ngày phát hành', () {
+    DateTime day(int d) => DateTime(2026, 9, d);
+
+    test('mới nhất lên đầu; kênh không có ngày giữ nguyên chỗ', () async {
+      final a = fakeSource('a', items: [
+        channel('a-cũ', updatedAt: day(1)),
+        channel('a-mới', updatedAt: day(9)),
+      ]);
+      // Nguồn không trả ngày không được vì thế mà biến mất khỏi trang chủ.
+      final b = fakeSource('b', items: [channel('b-1'), channel('b-2')]);
+
+      final result = await AggregatedPodcasts(
+        pool: poolFor(fakeSource('primary')),
+        sources: [a, b],
+        preferred: null,
+      ).fresh();
+
+      expect(result.items.map((p) => p.name), ['a-mới', 'b-1', 'a-cũ', 'b-2']);
     });
   });
 
