@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../services/aggregate/backend_pool.dart';
 import '../services/library/library_models.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
@@ -26,6 +27,9 @@ import 'player_page.dart';
 class DetailPage extends StatefulWidget {
   final Podcast podcast;
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — mở kênh bằng đúng nguồn nó đến từ.
+  final BackendPool pool;
   final AudioPlayerController player;
   final LibraryStore? library;
 
@@ -33,6 +37,7 @@ class DetailPage extends StatefulWidget {
     super.key,
     required this.podcast,
     required this.backend,
+    required this.pool,
     required this.player,
     this.library,
   });
@@ -248,6 +253,7 @@ class _DetailPageState extends State<DetailPage> {
           child: RelatedChannels(
             podcast: _podcast,
             backend: widget.backend,
+            pool: widget.pool,
             player: widget.player,
             library: widget.library,
           ),

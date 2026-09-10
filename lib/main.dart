@@ -6,6 +6,7 @@ import 'pages/listening_page.dart';
 import 'pages/player_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/source_page.dart';
+import 'services/aggregate/backend_pool.dart';
 import 'services/download/download_service.dart';
 import 'services/library/library_store.dart';
 import 'services/player/audio_player_controller.dart';
@@ -265,9 +266,15 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> {
-  late final PodcastBackend backend = SourceRegistry.byId(
-    widget.prefs.sourceId,
-  ).build();
+  late final PodcastSource _source = SourceRegistry.byId(widget.prefs.sourceId);
+  late final PodcastBackend backend = _source.build();
+
+  /// Kho backend theo nguồn — trang chủ và tìm kiếm gom kênh từ **mọi** nguồn
+  /// đang bật, không chỉ nguồn đang chọn.
+  late final BackendPool pool = BackendPool(
+    primarySource: _source,
+    primary: backend,
+  );
 
   int _index = 0;
   final Set<int> _built = {0}; // chỉ dựng tab đã mở -> đỡ gọi API tab chưa xem
@@ -303,12 +310,14 @@ class _RootShellState extends State<RootShell> {
   Widget _pageAt(int i) => switch (i) {
     0 => HomePage(
       backend: backend,
+      pool: pool,
       player: widget.player,
       library: widget.library,
       prefs: widget.prefs,
     ),
     1 => ListeningPage(
       backend: backend,
+      pool: pool,
       player: widget.player,
       library: widget.library,
       refreshTrigger: _listeningRefresh,
@@ -359,6 +368,7 @@ class _RootShellState extends State<RootShell> {
     widget.library.removeListener(_onLibraryChanged);
     _listeningRefresh.dispose();
     backend.clearCache();
+    pool.clearCache();
     super.dispose();
   }
 

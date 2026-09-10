@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../models/podcast.dart';
+import '../services/aggregate/aggregated_podcasts.dart';
+import '../services/podcast/podcast_source.dart';
+import '../services/podcast/source_registry.dart';
+import '../services/aggregate/backend_pool.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
@@ -30,6 +34,9 @@ import 'search_page.dart';
 /// mạng thành lưới trống câm như bản trước.
 class HomePage extends StatefulWidget {
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — mở kênh bằng đúng nguồn nó đến từ.
+  final BackendPool pool;
   final AudioPlayerController player;
   final LibraryStore library;
   final Prefs prefs;
@@ -37,6 +44,7 @@ class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.backend,
+    required this.pool,
     required this.player,
     required this.library,
     required this.prefs,
@@ -48,6 +56,23 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final ScrollController _scroll = ScrollController();
+
+  /// Các nguồn tham gia lượt gom. Không phải `final`: khung app giữ trang chủ
+  /// sống trong `IndexedStack`, nên bật/tắt nguồn ở tab Nguồn **không** dựng
+  /// lại màn này — phải tự nghe [Prefs.activeSourcesRevision].
+  late List<PodcastSource> _sources = widget.prefs.activeSources;
+  late AggregatedPodcasts _aggregated = _buildAggregated();
+
+  AggregatedPodcasts _buildAggregated() => AggregatedPodcasts(
+    pool: widget.pool,
+    sources: _sources,
+    // Nguồn đang chọn giờ chỉ còn một việc: làm bản đại diện khi một kênh có
+    // mặt ở nhiều nguồn.
+    preferred: SourceRegistry.byId(widget.prefs.sourceId),
+  );
+
+  /// Đang gom từ mấy nguồn, mấy nguồn lỗi — hiện dưới tiêu đề.
+  FeedScope _scope = const FeedScope(total: 0, failed: 0);
 
   List<Podcast> _podcasts = const [];
   List<Category> _categories = const [];
@@ -64,6 +89,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    widget.prefs.activeSourcesRevision.addListener(_onSourcesChanged);
     _load();
     _loadCategories();
   }
@@ -74,6 +100,30 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  /// Dòng phụ dưới tiêu đề: đang gom kênh từ mấy nguồn, mấy nguồn đang lỗi.
+  ///
+  /// Trang chủ trộn kênh của mọi nguồn đang bật; không nói ra thì người dùng
+  /// tưởng app chỉ đọc mỗi nguồn đang chọn, và mỗi lần một nguồn chết lại
+  /// tưởng app hỏng.
+  String _subtitle() {
+    if (_scope.total == 0) return 'Kênh hay mỗi ngày';
+    final where = _scope.degraded
+        ? 'Gom từ ${_scope.live}/${_scope.total} nguồn · ${_scope.failed} nguồn lỗi'
+        : 'Gom từ ${_scope.total} nguồn';
+    if (_lastRefreshed == null) return where;
+    return '$where · ${clockHm(_lastRefreshed!)}';
+  }
+
+  /// Tập nguồn đang bật vừa đổi: dựng lại lượt gom rồi tải từ đầu.
+  void _onSourcesChanged() {
+    if (!mounted) return;
+    setState(() {
+      _sources = widget.prefs.activeSources;
+      _aggregated = _buildAggregated();
+    });
+    _load();
+  }
+
   /// Nạp danh sách kênh. Lỗi được **giữ lại** để hiện ErrorView + nút thử lại.
   Future<void> _load() async {
     setState(() {
@@ -81,15 +131,16 @@ class _HomePageState extends State<HomePage> {
       _error = null;
     });
     try {
-      final list = await widget.backend.fetchFresh();
+      final result = await _aggregated.fresh();
       if (!mounted) return;
       setState(() {
-        _podcasts = list.items;
+        _podcasts = result.items;
+        _scope = result.scope;
         _loading = false;
         _lastRefreshed = DateTime.now();
       });
       // Nạp sẵn bìa hero + hàng đầu để cuộn tới không nháy placeholder.
-      if (mounted) prefetchArtwork(context, list.items);
+      if (mounted) prefetchArtwork(context, result.items);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -138,12 +189,14 @@ class _HomePageState extends State<HomePage> {
       )
       .name;
 
+  /// Mở kênh bằng backend của **đúng nguồn** nó đến từ.
   void _openDetail(Podcast podcast) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => DetailPage(
           podcast: podcast,
-          backend: widget.backend,
+          backend: widget.pool.of(podcast.sourceId),
+          pool: widget.pool,
           player: widget.player,
           library: widget.library,
         ),
@@ -156,6 +209,7 @@ class _HomePageState extends State<HomePage> {
       MaterialPageRoute(
         builder: (_) => SearchPage(
           backend: widget.backend,
+          pool: widget.pool,
           player: widget.player,
           prefs: widget.prefs,
           library: widget.library,
@@ -251,9 +305,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Text('Mê Podcast', style: theme.textTheme.titleMedium),
                 Text(
-                  _lastRefreshed == null
-                      ? 'Kênh hay mỗi ngày'
-                      : 'Làm mới lúc ${clockHm(_lastRefreshed!)}',
+                  _subtitle(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall,
@@ -351,6 +403,7 @@ class _HomePageState extends State<HomePage> {
         itemBuilder: (context, i) => PodcastCard(
           podcast: items[i],
           backend: widget.backend,
+          pool: widget.pool,
           player: widget.player,
           library: widget.library,
         ),

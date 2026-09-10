@@ -23,6 +23,19 @@ class Podcast {
 
   final String feedUrl; // link nguồn gốc (RSS/web) để mở ngoài app nếu cần
 
+  /// Nguồn mà **bản kênh này** đến từ. Rỗng = bản của nguồn đang chọn (đường
+  /// một-nguồn cũ). Do lớp gom đa nguồn gắn vào sau khi backend trả về.
+  final String sourceId;
+
+  /// Các bản **cùng một kênh** ở nguồn khác — cùng một podcast rất hay có mặt
+  /// ở cả thư mục iTunes lẫn feed RSS trực tiếp.
+  ///
+  /// Mỗi phần tử đã gắn [sourceId] của nó và có [mirrors] rỗng — chỉ một tầng.
+  final List<Podcast> mirrors;
+
+  /// Số nguồn đang có kênh này (kể cả bản đại diện) — con số trên huy hiệu.
+  int get sourceCount => mirrors.length + 1;
+
   const Podcast({
     required this.id,
     required this.name,
@@ -36,7 +49,28 @@ class Podcast {
     this.reviewScore = 0,
     this.genres = const [],
     this.feedUrl = '',
+    this.sourceId = '',
+    this.mirrors = const [],
   });
+
+  /// Bản sao đã gắn nguồn gốc [sourceId] và danh sách [mirrors].
+  Podcast withOrigin(String sourceId, {List<Podcast> mirrors = const []}) =>
+      Podcast(
+        id: id,
+        name: name,
+        slug: slug,
+        description: description,
+        author: author,
+        episodeCount: episodeCount,
+        artwork: artwork,
+        updatedAt: updatedAt,
+        subscriberCount: subscriberCount,
+        reviewScore: reviewScore,
+        genres: genres,
+        feedUrl: feedUrl,
+        sourceId: sourceId,
+        mirrors: mirrors,
+      );
 
   /// Kênh rỗng — dùng khi nguồn trả thiếu thông tin.
   static const Podcast unknown = Podcast(
@@ -65,6 +99,11 @@ class Podcast {
     reviewScore: reviewScore == 0 ? other.reviewScore : reviewScore,
     genres: genres.isEmpty ? other.genres : genres,
     feedUrl: feedUrl.isEmpty ? other.feedUrl : feedUrl,
+    // Nguồn gốc cũng chỉ **vá chỗ trống**: dữ liệu chi tiết từ backend không
+    // mang nguồn gốc, giữ nguyên vế trái thì trang vừa tải xong là mất dải
+    // chọn nguồn.
+    sourceId: sourceId.isEmpty ? other.sourceId : sourceId,
+    mirrors: mirrors.isEmpty ? other.mirrors : mirrors,
   );
 
   DateTime? get tileDate => updatedAt;

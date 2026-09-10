@@ -30,8 +30,8 @@ class _StubBackend extends PodcastBackend {
   Future<CategoryList> fetchCategories() async => CategoryList.empty();
 }
 
-const _hideTip = 'Ẩn nguồn này khỏi danh sách';
-const _showTip = 'Hiện lại nguồn này';
+const _hideTip = 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm';
+const _showTip = 'Bật lại — lấy kênh từ nguồn này';
 
 Future<Prefs> _prefs() async {
   SharedPreferences.resetStatic();
@@ -268,14 +268,14 @@ void main() {
       await tester.tap(find.byTooltip(_hideTip));
       await tester.pumpAndSettle();
 
-      expect(find.text('Đang ẩn 1 nguồn'), findsOneWidget);
+      expect(find.text('Đang tắt 1 nguồn'), findsOneWidget);
       await tester.tap(find.text('Xem'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip(_showTip));
       await tester.pumpAndSettle();
       expect(prefs.hiddenSources, isEmpty);
-      expect(find.text('Đang ẩn 1 nguồn'), findsNothing);
+      expect(find.text('Đang tắt 1 nguồn'), findsNothing);
     });
   });
 }

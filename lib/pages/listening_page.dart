@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/podcast.dart';
+import '../services/aggregate/backend_pool.dart';
 import '../services/library/library_models.dart';
 import '../services/library/library_store.dart';
 import '../services/new_episodes.dart';
@@ -21,6 +22,9 @@ import 'player_page.dart';
 /// đọc" của me-truyen-chu: mở lại thì revalidate ngầm để thấy thứ vừa phát mới.
 class ListeningPage extends StatefulWidget {
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — mở kênh bằng đúng nguồn nó đến từ.
+  final BackendPool pool;
   final AudioPlayerController player;
   final LibraryStore library;
   final ValueNotifier<int> refreshTrigger;
@@ -31,6 +35,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     required this.backend,
+    required this.pool,
     required this.player,
     required this.library,
     required this.refreshTrigger,
@@ -360,6 +365,7 @@ class _ListeningPageState extends State<ListeningPage> {
       return _SavedChannelTile(
         podcast: p,
         backend: widget.backend,
+        pool: widget.pool,
         player: widget.player,
         library: widget.library,
         onRemoved: () => _undoChannel(p),
@@ -422,6 +428,10 @@ Widget _dismissBackground(BuildContext context, {required bool fromLeft}) {
 class _SavedChannelTile extends StatelessWidget {
   final Podcast podcast;
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — thư viện gom mọi nguồn nên mở kênh phải dùng
+  /// đúng nguồn của nó.
+  final BackendPool pool;
   final AudioPlayerController player;
   final LibraryStore library;
 
@@ -431,6 +441,7 @@ class _SavedChannelTile extends StatelessWidget {
   const _SavedChannelTile({
     required this.podcast,
     required this.backend,
+    required this.pool,
     required this.player,
     required this.library,
     required this.onRemoved,
@@ -501,7 +512,10 @@ class _SavedChannelTile extends StatelessWidget {
               MaterialPageRoute(
                 builder: (_) => DetailPage(
                   podcast: p,
-                  backend: backend,
+                  // Thư viện gom mọi nguồn — mở bằng đúng nguồn của kênh, không
+                  // phải nguồn đang chọn.
+                  backend: pool.of(p.sourceId),
+                  pool: pool,
                   player: player,
                   library: library,
                 ),

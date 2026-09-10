@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/podcast.dart';
+import '../services/aggregate/aggregated_podcasts.dart';
+import '../services/podcast/source_registry.dart';
+import '../services/aggregate/backend_pool.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
@@ -23,12 +26,16 @@ import '../widgets/status_views.dart';
 /// điển của tìm kiếm gõ-tới-đâu-tìm-tới-đó.
 class SearchPage extends StatefulWidget {
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — mở kênh bằng đúng nguồn nó đến từ.
+  final BackendPool pool;
   final AudioPlayerController player;
   final Prefs prefs;
   final LibraryStore? library;
   const SearchPage({
     super.key,
     required this.backend,
+    required this.pool,
     required this.player,
     required this.prefs,
     this.library,
@@ -61,6 +68,14 @@ class _SearchPageState extends State<SearchPage> {
   /// tìm kiếm trắng trơn thì không gợi được gì để gõ.
   List<Podcast> _suggestions = const [];
 
+  /// Bộ gom đa nguồn: tìm kiếm chạy khắp mọi nguồn đang bật, không chỉ nguồn
+  /// đang chọn.
+  late final AggregatedPodcasts _aggregated = AggregatedPodcasts(
+    pool: widget.pool,
+    sources: widget.prefs.activeSources,
+    preferred: SourceRegistry.byId(widget.prefs.sourceId),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -73,9 +88,9 @@ class _SearchPageState extends State<SearchPage> {
   /// lỗi — người dùng vào đây để gõ, không phải để xem gợi ý.
   Future<void> _loadSuggestions() async {
     try {
-      final list = await widget.backend.fetchFresh();
+      final result = await _aggregated.fresh();
       if (!mounted) return;
-      setState(() => _suggestions = list.items.take(8).toList());
+      setState(() => _suggestions = result.items.take(8).toList());
     } catch (_) {
       // Bỏ qua.
     }
@@ -123,13 +138,13 @@ class _SearchPageState extends State<SearchPage> {
       _error = null;
     });
     try {
-      final list = await widget.backend.search(term);
+      final list = (await _aggregated.search(term)).items;
       if (!mounted || gen != _generation) return; // kết quả đã cũ
       setState(() {
-        _results = list.items;
+        _results = list;
         _loading = false;
       });
-      if (mounted) prefetchArtwork(context, list.items, count: 8);
+      if (mounted) prefetchArtwork(context, list, count: 8);
     } catch (e) {
       if (!mounted || gen != _generation) return;
       setState(() {
@@ -223,6 +238,7 @@ class _SearchPageState extends State<SearchPage> {
         suggestions: _suggestions,
         columns: Breakpoints.podcastColumns(_width),
         backend: widget.backend,
+        pool: widget.pool,
         player: widget.player,
         library: widget.library,
         onSelect: _submit,
@@ -295,6 +311,7 @@ class _SearchPageState extends State<SearchPage> {
               (context, i) => PodcastCard(
                 podcast: _results[i],
                 backend: widget.backend,
+                pool: widget.pool,
                 player: widget.player,
                 library: widget.library,
               ),
@@ -322,6 +339,9 @@ class _SearchHome extends StatelessWidget {
   final List<Podcast> suggestions;
   final int columns;
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — thẻ gợi ý có thể đến từ nguồn khác.
+  final BackendPool pool;
   final AudioPlayerController player;
   final LibraryStore? library;
   final ValueChanged<String> onSelect;
@@ -333,6 +353,7 @@ class _SearchHome extends StatelessWidget {
     required this.suggestions,
     required this.columns,
     required this.backend,
+    required this.pool,
     required this.player,
     required this.library,
     required this.onSelect,
@@ -414,6 +435,7 @@ class _SearchHome extends StatelessWidget {
               itemBuilder: (context, i) => PodcastCard(
                 podcast: suggestions[i],
                 backend: backend,
+                pool: pool,
                 player: player,
                 library: library,
               ),

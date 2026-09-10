@@ -10,8 +10,14 @@ import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/status_views.dart';
 
-/// Tab "Nguồn podcast": chọn nguồn — liệt kê thẳng từ [SourceRegistry], thêm
-/// nguồn mới là tự hiện ở đây. Mô phỏng đúng bản me-truyen-chu.
+/// Tab "Nguồn podcast" — liệt kê thẳng từ [SourceRegistry]. Màn này làm **hai
+/// việc tách bạch**:
+///
+/// * **Chọn nguồn** (bấm vào dòng): nguồn ưu tiên khi một kênh có mặt ở nhiều
+///   nguồn — bản của nó đứng làm đại diện cho thẻ gộp. Trang chủ **không** còn
+///   phụ thuộc lựa chọn này.
+/// * **Tắt / bật nguồn** (nút bên phải): nguồn tắt thì không góp kênh vào trang
+///   chủ lẫn tìm kiếm nữa. Đây mới là thứ đổi nội dung người dùng thấy.
 class SourcePage extends StatefulWidget {
   final Prefs prefs;
   final PodcastSource current;
@@ -72,7 +78,9 @@ class _SourcePageState extends State<SourcePage> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            hidden ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.',
+            hidden
+                ? 'Đã tắt ${s.label} — trang chủ không lấy kênh ở đây nữa.'
+                : 'Đã bật lại ${s.label}.',
           ),
           action: SnackBarAction(
             label: 'Hoàn tác',
@@ -150,7 +158,7 @@ class _SourcePageState extends State<SourcePage> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Đang ẩn $hiddenCount nguồn',
+                        'Đang tắt $hiddenCount nguồn',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
@@ -175,14 +183,14 @@ class _SourcePageState extends State<SourcePage> {
                         icon: Icons.filter_alt_off_outlined,
                         message: 'Không có nguồn nào khớp.',
                         hint: hiddenCount > 0 && !_showHidden
-                            ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
+                            ? 'Còn $hiddenCount nguồn đang tắt — xem cả nhóm đó để tìm tiếp.'
                             : 'Thử gõ chính xác hơn — khớp theo tên, host hoặc mô tả.',
                         action: hiddenCount > 0 && !_showHidden
                             ? FilledButton.tonalIcon(
                                 onPressed: () =>
                                     setState(() => _showHidden = true),
                                 icon: const Icon(Icons.visibility_outlined),
-                                label: const Text('Xem nguồn đã ẩn'),
+                                label: const Text('Xem nguồn đã tắt'),
                               )
                             : TextButton(
                                 onPressed: () {
@@ -344,7 +352,7 @@ class _SourceTile extends StatelessWidget {
                       ),
                     ),
                   Text(
-                    hidden ? 'Đã ẩn · ${source.host}' : source.host,
+                    hidden ? 'Đã tắt · ${source.host}' : source.host,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: palette.textFaint,
                     ),
@@ -358,8 +366,8 @@ class _SourceTile extends StatelessWidget {
               const SizedBox(width: AppSpace.tight),
               IconButton(
                 tooltip: hidden
-                    ? 'Hiện lại nguồn này'
-                    : 'Ẩn nguồn này khỏi danh sách',
+                    ? 'Bật lại — lấy kênh từ nguồn này'
+                    : 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm',
                 icon: Icon(
                   hidden
                       ? Icons.visibility_outlined

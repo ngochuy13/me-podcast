@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/podcast.dart';
+import '../services/aggregate/backend_pool.dart';
 import '../services/library/library_store.dart';
 import '../services/player/audio_player_controller.dart';
 import '../services/podcast_backend.dart';
@@ -16,6 +17,9 @@ import 'section_header.dart';
 class RelatedChannels extends StatefulWidget {
   final Podcast podcast;
   final PodcastBackend backend;
+
+  /// Kho backend theo nguồn — dải gợi ý có thể trỏ sang kênh của nguồn khác.
+  final BackendPool pool;
   final AudioPlayerController player;
   final LibraryStore? library;
 
@@ -23,6 +27,7 @@ class RelatedChannels extends StatefulWidget {
     super.key,
     required this.podcast,
     required this.backend,
+    required this.pool,
     required this.player,
     this.library,
   });
@@ -83,6 +88,7 @@ class _RelatedChannelsState extends State<RelatedChannels> {
                 child: PodcastCard(
                   podcast: pod,
                   backend: widget.backend,
+                  pool: widget.pool,
                   player: widget.player,
                   library: widget.library,
                 ),

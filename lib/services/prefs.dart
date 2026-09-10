@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart' show ThemeMode;
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library/downloaded_episode.dart';
@@ -79,6 +80,26 @@ class Prefs {
   Set<String> get hiddenSources =>
       (_sp.getStringList(_kHiddenSources) ?? const []).toSet();
 
+  /// Báo mỗi lần tập nguồn đang bật thay đổi (bấm công tắc, hoặc một vòng đồng
+  /// bộ nền kéo về trạng thái từ máy khác).
+  ///
+  /// Cần thiết vì khung app giữ các tab sống trong `IndexedStack`: tắt một
+  /// nguồn ở tab Nguồn **không** dựng lại trang chủ.
+  final ValueNotifier<int> activeSourcesRevision = ValueNotifier(0);
+
+  /// Các nguồn **đang bật** — cả danh bạ trừ nguồn đã tắt.
+  ///
+  /// Đây là phạm vi trang chủ và tìm kiếm gom dữ liệu: tắt một nguồn nghĩa là
+  /// "đừng lấy kênh ở đây nữa". Nguồn đang chọn luôn có mặt (nó không tắt
+  /// được, xem [setSourceHidden]) nên danh sách không bao giờ rỗng.
+  List<PodcastSource> get activeSources {
+    final hidden = hiddenSources;
+    return [
+      for (final s in SourceRegistry.all)
+        if (!hidden.contains(s.id)) s,
+    ];
+  }
+
   /// Giấu / hiện lại một nguồn. Trả về `false` khi không có gì đổi.
   ///
   /// Nguồn **đang dùng** không giấu được: giấu xong thì màn chọn nguồn trỏ vào
@@ -129,6 +150,9 @@ class Prefs {
           if (stamps[id]! > 0) id: stamps[id]!,
       }),
     );
+    // Mọi đường ghi (bấm công tắc lẫn trộn từ đồng bộ) đều đi qua đây, nên đây
+    // là chỗ duy nhất phải bắn tín hiệu.
+    activeSourcesRevision.value++;
   }
 
   /// Ghi đè danh sách giấu (dùng khi phục hồi sao lưu kèm cài đặt).
