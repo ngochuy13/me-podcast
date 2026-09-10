@@ -36,8 +36,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 276,
     "inApp": true,
     "notes": "Gom theo nhà đài thành 1 entity 'vnexpress' (feed lá cờ vnexpress-hom-nay.rss, media audio.vnecdn.net). Trang /rss/podcast gốc là HTML directory, không phải feed."
   },
@@ -84,8 +84,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 365,
     "inApp": true,
     "notes": "Đã vào app id 'nguoiviet' (pinecast feed, media pinecast.com/listen)."
   },
@@ -100,8 +100,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 3599,
     "inApp": true,
     "notes": "Đã vào app id 'vov' (feed VOV Thời sự anchor.fm/s/86ec8d4, title trong CDATA). Dedupe các kênh VOV theo nhà đài — 1 entity."
   },
@@ -116,8 +116,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 321,
     "inApp": true,
     "notes": "Đã vào app id 'vietnamnet' (podcast-google.rss, media static-images.vnncdn.net)."
   },
@@ -148,8 +148,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 3599,
     "inApp": true,
     "notes": "Đã vào app id 'vietnam-innovators' (anchor.fm/s/103279b48)."
   },
@@ -164,8 +164,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 3599,
     "inApp": true,
     "notes": "Đã vào app id 'have-a-sip' (anchor.fm/s/103273a04, 255 item)."
   },
@@ -180,8 +180,8 @@
       "vietnamese": true
     },
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
-    "latencyMs": 0,
+    "lastCheckedAt": "2026-09-10",
+    "latencyMs": 3599,
     "inApp": true,
     "notes": "Đã vào app id 'khang-thuong' (anchor.fm/s/103344190, 32 item)."
   }

@@ -30,3 +30,6 @@
 
 ## 2026-09-04
 - **itunes-search** — mới, healthy. Search podcast VN 200, không cần key (surface được vnexpress, have a sip, vietnam innovators, vov, khang thuong...). Provider directory đầu tiên.
+## 2026-09-10 — health-check tuần hoàn
+Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
+## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.
