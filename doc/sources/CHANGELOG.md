@@ -33,3 +33,4 @@
 ## 2026-09-10 — health-check tuần hoàn
 Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
 ## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.
+## 2026-09-10 (lượt lặp) — health-check xoay vòng: jikan, kitsu, mangadex, vnexpress-rss, pinecast đều 200. Không có thay đổi.
