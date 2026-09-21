@@ -1,4 +1,4 @@
-package com.mepodcast.app
+package ai.autonomous.mepodcast
 
 import com.ryanheise.audioservice.AudioServiceActivity
 

@@ -54,7 +54,7 @@ class PodcastAudioHandler extends BaseAudioHandler with SeekHandler {
       return await AudioService.init(
         builder: () => handler,
         config: const AudioServiceConfig(
-          androidNotificationChannelId: 'com.mepodcast.app.audio',
+          androidNotificationChannelId: 'ai.autonomous.mepodcast.audio',
           androidNotificationChannelName: 'Đang phát',
           androidNotificationChannelDescription:
               'Điều khiển tập podcast đang nghe',

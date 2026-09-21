@@ -23,7 +23,7 @@ APP_DIR="$(dirname "$SCRIPT_DIR")"
 APP_PATH="$APP_DIR/build/ios/iphoneos/Runner.app"
 
 # Phải khớp PRODUCT_BUNDLE_IDENTIFIER trong ios/Runner.xcodeproj/project.pbxproj
-BUNDLE_ID="${BUNDLE_ID:-com.mepodcast.mePodcast}"
+BUNDLE_ID="${BUNDLE_ID:-ai.autonomous.mepodcast}"
 
 # shellcheck source=lib/detect_iphone.sh
 source "$SCRIPT_DIR/lib/detect_iphone.sh"
