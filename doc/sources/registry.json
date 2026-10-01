@@ -184,5 +184,549 @@
     "latencyMs": 3599,
     "inApp": true,
     "notes": "Đã vào app id 'khang-thuong' (anchor.fm/s/103344190, 32 item)."
+  },
+  {
+    "id": "vietnamplus-podcast",
+    "name": "VietnamPlus Podcast",
+    "baseUrl": "https://rss.buzzsprout.com/833146.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podcast của hãng thông tấn VietnamPlus (VNA), self-host trên buzzsprout. Feed 200, 628 item, enclosure audio mp3 thật (buzzsprout). Kho/network khác hẳn các nguồn anchor.fm hiện có. Đáng integrate."
+  },
+  {
+    "id": "dai-tin-noi",
+    "name": "Đài Tin Nói",
+    "baseUrl": "https://api.tinnoi.ai/rss/hom_nay/apple_podcasts?api_key=KNal5JNaGCjUJTYeICghJZJy0MMkLvhS",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Đài Tin Nói — đọc tin tức Việt Nam bằng giọng AI (TTS). Feed 200, 219 item, enclosure audio mp3 thật (R2 cloudflarestorage). Distinct: cập nhật tin tức hàng ngày, giọng đọc, khác hẳn show phỏng vấn hiện có."
+  },
+  {
+    "id": "may-gia-toc-hoc-tieng-anh",
+    "name": "Máy gia tốc học tiếng Anh",
+    "baseUrl": "https://feeds.captivate.fm/may-gia-toc-hoc-tieng-anh-vi-vn-to-en-us/",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Language Learning Accelerator — học tiếng Anh cho người Việt, self-host trên captivate.fm. Feed 200, 70 item, enclosure audio mp3 thật (captivate). Distinct kho học ngôn ngữ, khác thể loại đang có."
+  },
+  {
+    "id": "tuoi-tre-podcast",
+    "name": "Podcast Báo Tuổi Trẻ",
+    "baseUrl": "https://podcast.tuoitre.vn/podcast-feed.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podcast Báo Tuổi Trẻ (TTO) — nhật báo lớn. Feed 200, ~300 item, enclosure audio mp3 thật trên CDN riêng cdn2.tuoitre.vn. KHÁC hẳn cụm VnExpress/VietnamNet/VOV hiện có (báo khác, CDN riêng), không anchor.fm. Lưu ý: lượt trước (09-11) ghi nhận 'không có enclosure' — nay feed ĐÃ có 300 enclosure audio (blocker trước đã hết), nên giờ đạt đủ. Độc lập với show Tuổi Trẻ sibling (Tin nhanh mỗi ngày /7.rss 404, không hợp nhất)."
+  },
+  {
+    "id": "voa-vietnam",
+    "name": "VOA Việt Nam (Thời sự quốc tế)",
+    "baseUrl": "https://www.voatiengviet.com/podcast/?count=50&zoneId=1952",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "VOA Tiếng Việt — đài phát thanh quốc tế Mỹ (Voice of America) bản Việt. Feed 200, 50 item, enclosure audio mp3 thật trên CDN riêng voa-audio.voanews.eu. Distinct: nguồn tin quốc tế/thời sự từ góc nhìn ngoài VN, hãng phát thanh hoàn toàn khác các nguồn nội địa đang có. Không key, RSS tiếng Việt."
+  },
+  {
+    "id": "rfi-viet",
+    "name": "RFI Việt ngữ (Tạp chí kinh tế)",
+    "baseUrl": "https://apis.rfi.fr/products/get_product/rfi_getpodcast_by_nid?token_application=975d23b8-7a07-11e8-9f62-005056a90194&program.entrepriseId=WB15419-RFI-VI-20100305",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "RFI (Radio France Internationale) bản Việt — chương trình Tạp chí kinh tế. Feed 200, 24 item, enclosure audio/mpeg thật trên audio.audiomeans.fr (akamaized CDN rfi.vietnamien). Distinct: đài quốc tế Pháp, nội dung kinh tế chuyên sâu, hãng/hạ tầng khác hẳn. Token trong URL là public-app token (không phải account-key riêng), RSS trả audio trực tiếp."
+  },
+  {
+    "id": "synapselingo",
+    "name": "SynapseLingo Học tiếng Anh",
+    "baseUrl": "https://synapselingo-hoc-tieng-anh.podigee.io/feed/mp3",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podcast HỌC TIẾNG ANH cho người Việt (từ vựng/phát âm), self-host trên podigee.io. Feed 200, ~290 item, enclosure audio mp3 thật. Distinct: host hoàn toàn khác (podigee), kho học ngôn ngữ — cùng niche `may-gia-toc-hoc-tieng-anh` nhưng kênh riêng, đủ giá trị thêm."
+  },
+  {
+    "id": "hoc-gioi-phat-am",
+    "name": "Học Giỏi Phát Âm (giọng Mỹ)",
+    "baseUrl": "https://rss.buzzsprout.com/1355833.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Học phát âm tiếng Anh giọng Mỹ cho người Việt, self-host trên buzzsprout. Feed 200, ~65 item, enclosure audio mp3 thật. Distinct: kho dạy phát âm chuyên sâu (khác `may-gia-toc-hoc-tieng-anh` — dạy hội thoại), host khác. Lấp khoản học ngôn ngữ ngữ âm."
+  },
+  {
+    "id": "anhtanh-podcast",
+    "name": "Podcast Ánh Thanh (phát triển bản thân)",
+    "baseUrl": "https://www.spreaker.com/show/6249074/episodes/feed",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true
+    },
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podcast phát triển bản thân/tri thức VN, self-host trên Spreaker. Feed 200, ~14 item, enclosure audio mp3 thật. Distinct: host (spreaker) + chủ đề self-development (khác tin tức/anchor hiện có). Kênh nhỏ (14 item) nhưng đủ ổn định."
+  },
+  {
+    "id": "htv-mave",
+    "name": "HTV (Mave Digital) — LOẠI",
+    "baseUrl": "https://cloud.mave.digital/52489",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false
+    },
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes search (HTV, khu vực)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 2062,
+    "inApp": false,
+    "notes": "iTunes trả 'HTV' feed (mave.digital, 96 item enclosure thật) NHƯNG kiểm tra nội dung: `language: ru`, `itunes:author: HTV`, item 'Podcast Herbalife...', description tiếng Nga về Herbalife MLM → KHÔNG phải Đài Truyền hình TP.HCM. Loại cửa 4 (sai đối tượng)."
+  },
+  {
+    "id": "htv-studio",
+    "name": "HTV Studio (Riverside) — LOẠI",
+    "baseUrl": "https://api.riverside.fm/hosting/4ehQrlj9.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false
+    },
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes search (HTV Studio)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 1286,
+    "inApp": false,
+    "notes": "iTunes trả 'HTV Studio' (riverside.fm, 9 item) NHƯNG `itunes:author: HomeTourVision`, item tiếng Anh về real-estate → KHÔNG phải Đài truyền hình. Loại cửa 4 (sai đối tượng). Cảnh báo: tên 'HTV/VTV/VOV' trên iTunes thường trùng với show nước ngoài vô can — phải kiểm tra language+publisher."
+  },
+  {
+    "id": "ca-phe-khoi-nghiep",
+    "name": "Cà Phê Khởi Nghiệp Cùng Tùng BT",
+    "baseUrl": "https://rss.buzzsprout.com/1712557.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 423,
+      "note": "~423 tập"
+    },
+    "endpointsTested": [
+      "GET /1712557.rss"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "buzzsprout business podcast VN (WebSearch)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Kênh podcast khởi nghiệp/kinh doanh của Tùng BT, self-host buzzsprout (khác anchor.fm). Feed 200 (~423 tập), enclosure mp3 thật (rss.buzzsprout.com/1712557.rss). Lấp kho doanh nghiệp/khởi nghiệp, distinct."
+  },
+  {
+    "id": "mot-phan-tram",
+    "name": "Một Phần Trăm Podcast",
+    "baseUrl": "https://feeds.buzzsprout.com/2633866.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /2633866.rss"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "buzzsprout podcast (WebSearch)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podcast life/tech/markets (Một Phần Trăm), self-host buzzsprout. Feed 200 (feeds.buzzsprout.com/2633866.rss), enclosure mp3 thật (vd SpaceX IPO). Lấp kho công nghệ/thị trường, distinct khỏi anchor.fm."
+  },
+  {
+    "id": "kham-pha-khoa-hoc",
+    "name": "Khám phá thế giới Khoa học",
+    "baseUrl": "https://anchor.fm/s/10862830c/podcast/rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /s/10862830c/podcast/rss"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "rss-source",
+    "foundVia": "Spotify for Creators (WebSearch)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Khoa học/sức khỏe của Dr. Son Hoang KHÁ HAY, NHƯNG host anchor.fm (anchor.fm/s/10862830c) → same hosting pod với cụm anchor hiện có (vov/vietnam-innovators/have-a-sip) → cửa 2 dedupe, không phải kho mới."
+  },
+  {
+    "id": "business-insights",
+    "name": "Business Insights - VIETSUCCESS",
+    "baseUrl": "https://anchor.fm/s/e828cf38/podcast/rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 211,
+      "note": "211 tập"
+    },
+    "endpointsTested": [
+      "GET /s/e828cf38/podcast/rss"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "rss-source",
+    "foundVia": "iTunes search",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Business show VIETSUCCESS (211 tập) NHƯNG host anchor.fm (anchor.fm/s/e828cf38) → cửa 2 dedupe, không phải kho mới."
+  },
+  {
+    "id": "the-quoc-khanh-show",
+    "name": "The Quoc Khanh Show",
+    "baseUrl": "https://feed.podbean.com/thequockhanhshow/feed.xml",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /thequockhanhshow/feed.xml"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "podbean (WebSearch)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podbean feed 200 có mp3 NHƯNG enclosure redirect qua anchor.fm (d3ctxlq1ktw2nl.cloudfront.net = Anchor CDN) → hosting thật vẫn là anchor.fm → cửa 2 dedupe."
+  },
+  {
+    "id": "loi-chao-tu-huy",
+    "name": "Lời Chào Từ Huy",
+    "baseUrl": "https://feeds.transistor.fm/l-i-chao-t-huy-kham-pha-th-gi-i-bong-da",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /l-i-chao-t-huy-kham-pha-th-gi-i-bong-da"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes search",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Football show transistor — feed URL 404 (slug bị bỏ dấu trong search, đúng URL cũng Not Found) → feed chết/không truy cập được. cửa 1."
+  },
+  {
+    "id": "htv-podcast",
+    "name": "HTV Podcast",
+    "baseUrl": "https://htv.vn/podcast.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /podcast.rss",
+      "GET /home.rss"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "broadcaster website (htv.vn)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "HTV có /podcast.rss 200 nhưng mọi enclosure đều là ẢNH mediacdn (.png/.jpg thumbnail), KHÔNG có audio mp3 → audio phát qua web player, cửa 1 fail."
+  },
+  {
+    "id": "voh-podcast",
+    "name": "VOH Podcast",
+    "baseUrl": "https://voh.com.vn/podcast",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /rss",
+      "GET /podcast/..."
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "broadcaster website (voh.com.vn)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "VOH audio mp3 nằm trong trang podcast HTML riêng lẻ (data.voh.com.vn), KHÔNG có RSS feed liệt kê tập (các URL rss/podcast.rss 404, /rss rỗng) → cửa 1 fail (cần scrape từng trang)."
+  },
+  {
+    "id": "phan-tich-kinh-te",
+    "name": "Phân Tích Kinh Tế",
+    "baseUrl": "https://feeds.acast.com/public/shows/63e37924f1226f0011da9a14",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 389,
+      "note": "phân tích kinh tế / trí thức"
+    },
+    "endpointsTested": [
+      "GET /public/shows/63e37924f1226f0011da9a14"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "iTunes search (non-anchor host) — VN 'kinh te'",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Podcast kinh tế VN (itunes:author phantichkinhte123.com), self-host **acast** — distinct hẳn cụm anchor.fm. Feed 200 (feeds.acast.com), 389 item, language vi, enclosure audio/mpeg trên sphinx.acast.com. Sample audio trả 200 (3.2MB). Lấp kho kinh tế/phân tích trí thức."
+  },
+  {
+    "id": "chuyen-ly-ke",
+    "name": "Chuyện Ly Kể",
+    "baseUrl": "https://feed.podbean.com/chuyenlyke/feed.xml",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 9,
+      "note": "storytelling / đời sống"
+    },
+    "endpointsTested": [
+      "GET /chuyenlyke/feed.xml"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "iTunes search (non-anchor host) — VN 'thoi su'",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Kể chuyện VN, self-host **podbean** — nhà cung cấp chưa có trong registry. Feed 200, 9 item, language vi, enclosure audio/mpeg trên mcdn.podbean.com. Sample audio trả 200 (40MB). Kho storytelling, khác cụm tin tức. Item ít (9) nhưng là show riêng ổn định."
+  },
+  {
+    "id": "thu-vien-sach-noi",
+    "name": "Thư Viện Sách Nói",
+    "baseUrl": "https://feeds.transistor.fm/th-vi-n-sach-noi",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 849,
+      "note": "audiobook sách nói có bản quyền (Fonos)"
+    },
+    "endpointsTested": [
+      "GET /th-vi-n-sach-noi"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "iTunes search (non-anchor host) — VN 'kinh doanh'",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Sách nói tiếng Việt (itunes:author Fonos), self-host **transistor** — nhà cung cấp mới. Feed 200, 849 item, language vi, enclosure audio/mpeg trên media.transistor.fm. Sample audio trả 200 (31MB). Kho audiobook lớn, khác hẳn tin tức/radio đang có."
+  },
+  {
+    "id": "kham-pha-lich-su",
+    "name": "Khám Phá Lịch Sử",
+    "baseUrl": "https://khamphalichsu.com",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 60,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /feed/podcast/?ids=1,2,49",
+      "GET /feed/"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes search",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "iTunes trỏ /feed/podcast/?ids=1,2,49 → 404; /feed/ 200 (60 item, language vi) NHƯNG chỉ là bài text (Văn khấn/tôn giáo), KHÔNG có audio enclosure → không phải podcast audio, cửa 1 fail."
+  },
+  {
+    "id": "nghe-khoa-hoc",
+    "name": "Nghe Khoa học",
+    "baseUrl": "https://pinecast.com/feed/nghe-khoa-h-c",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 5,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /feed/nghe-khoa-h-c"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes search",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "audio/mpeg + vi-VN thật NHƯNG chỉ 5 item → kênh nhỏ/ngừng cập nhật. Host pinecast đã có trong registry (nguoiviet-waves...) → cửa 2 cùng nhà cung cấp, không tính mới."
+  },
+  {
+    "id": "sach-hay",
+    "name": "Sách Hay Podcast",
+    "baseUrl": "https://rss.buzzsprout.com/1156487.rss",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 385,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /1156487.rss"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes search",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "385 item audio/mpeg vi thật NHƯNG host buzzsprout đã có trong registry (ca-phe-khoi-nghiep, mot-phan-tram, hoc-gioi-phat-am) → cửa 2 cùng nhà cung cấp, không tính mới."
+  },
+  {
+    "id": "htv-podcast-feed",
+    "name": "HTV Radio Podcast",
+    "baseUrl": "https://htv.vn",
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "đài khu vực TP.HCM"
+    },
+    "endpointsTested": [
+      "GET /podcast.rss",
+      "GET /radio-cam-xuc/podcast.htm"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "direct website HTV",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Đài khu vực TP.HCM — audio mp3 thật trên videohtv.mediacdn.vn HIỆN CÓ (khác các lượt trước ghi 'không audio'). NHƯNG feed /podcast.rss chỉ 1 item, enclosure là ẢNH thumbnail (mediacdn .png), KHÔNG có audio; audio nằm trong trang bài HTML. → cửa 1 không có feed audio RSS, cần scrape từng trang. Ghi nhận để retry khi có feed audio, giữ rejected."
   }
 ]
