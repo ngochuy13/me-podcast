@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.metruyen" "\0"
-            VALUE "FileDescription", "me-truyen-chu" "\0"
+            VALUE "CompanyName", "com.mepodcast" "\0"
+            VALUE "FileDescription", "me_podcast" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "metruyen_moi" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.metruyen. All rights reserved." "\0"
-            VALUE "OriginalFilename", "metruyen_moi.exe" "\0"
-            VALUE "ProductName", "me-truyen-chu" "\0"
+            VALUE "InternalName", "me_podcast" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.mepodcast. All rights reserved." "\0"
+            VALUE "OriginalFilename", "me_podcast.exe" "\0"
+            VALUE "ProductName", "me_podcast" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
